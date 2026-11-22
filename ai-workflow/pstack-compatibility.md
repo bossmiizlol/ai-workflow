@@ -68,12 +68,23 @@ inheritance for that dispatch; otherwise resolve the current turn's effort
 using the vendor helper or request an explicit effort. Never infer active effort
 from `config.toml` defaults or a previous turn.
 
+The resolved session effort is a delegate's starting level, not a fixed final
+level. Apply pstack's task-based effort adjustment within the selected model's
+supported levels, then pass the final effort explicitly when the host requires
+it. Honor explicit user instructions for a task's effort. These adjustments
+never change the lead's model or effort.
+
 ## Maintenance
 
 For Codex, keep `session hook: off` in `$CODEX_HOME/pstack-models.md`
 (default `~/.codex/pstack-models.md`). Keep the role rows and default effort in
 sync with the Codex home `AGENTS.md` when the plugin adds or changes roles.
-Claude Code reads its own sheet in its configuration directory.
+The Codex SessionStart hook reads the Codex home sheet. Explicit project
+instructions can still select role models for a task.
+
+For Claude Code, check for a repository-root `.claude/pstack-models.md`
+before applying the Claude user sheet. The Claude Code hook supports this
+project-level replacement from pstack 0.9.134 onward.
 Do not modify vendor cache files to apply these adaptations. After updating the
 plugin, compare its runtime mapping with current tool schemas and remove local
 adaptations that are no longer needed. Check named skill dependencies when a

@@ -5,9 +5,9 @@ rules, architecture, commands, plan format, and language.
 
 ## Workflow selection
 
-An explicit request to use pstack or poteto-mode selects pstack. Keep it for
-follow-ups until the user switches. Merely comparing or editing workflows does
-not select it.
+An explicit request to use pstack, poteto-mode, or a named pstack skill selects
+pstack. Keep it for follow-ups until the user switches. Merely comparing or
+editing workflows does not select it.
 
 When pstack is selected, read
 `{{WORKFLOW_DIR}}/pstack-compatibility.md` alongside its
@@ -32,18 +32,25 @@ and proceed.
 Keep domain rules, architecture, commands, and project-specific requirements in
 their own repositories, not here.
 
+Claude Code settings enable `claude-md-and-agents-md` so both instruction files
+load natively. Still check applicable scoped instructions; do not assume a
+file was loaded merely because it exists.
+
 ## Browser
 
 For any browsing, page reading or web-app check that needs a real browser, use
 Claude's own built-in browser pane (the `mcp__Claude_Browser__*` tools, loading
 the `anthropic-skills:built-in-browser` skill first). Never use Claude in Chrome
 (`mcp__claude-in-chrome__*`) and never open or control the user's Chrome or any
-other external browser; this user does not use Claude through Chrome, and the
-Chrome integration is turned off on purpose. When the built-in browser is not
+other external browser; this user does not use Claude through Chrome. The
+desktop app can still list Chrome tools or a Chrome skill in a session; their
+presence is not permission to use them. When the built-in browser is not
 available in the session (a terminal without the desktop app), say so, then use
 WebFetch for plain page content or a headless isolated browser session as
-WORKFLOW.md describes. Orca's embedded browser applies only when the task runs
-inside Orca through the orca-cli skill.
+WORKFLOW.md describes. Automated browser test runs (Playwright or another E2E
+suite) stay headless and isolated as WORKFLOW.md describes; the pane is for
+browsing and interactive checks. Orca's embedded browser applies only when the
+task runs inside Orca through the orca-cli skill.
 
 ## Models
 
@@ -51,6 +58,15 @@ No fixed lead model. Use the model and reasoning effort the user selected, and
 never ask the user to switch models unless their own instructions or the
 project's instructions require a specific one. Check the session's own agent
 list rather than assuming a role exists.
+
+## Configuration maintenance
+
+Edit active instructions, skills, and settings without creating backup copies,
+backup directories, or dated snapshots. During requested cleanup, remove old
+maintenance backups and confirmed unused installation artifacts after checking
+references and active process use. Preserve credentials, conversation history,
+maintained checks, and skills or runtimes still in use. Do not disable the
+application's own recovery mechanisms.
 
 ## Shared personal defaults
 

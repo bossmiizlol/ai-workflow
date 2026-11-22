@@ -4,41 +4,41 @@
 ## pstack model configuration
 
 Apply these role overrides only when pstack is explicitly selected. These are
-local role assignments adapted from OpenAI guidance, checked 2026-11-04:
+local role assignments adapted from OpenAI guidance, checked 2026-11-18:
 https://learn.chatgpt.com/docs/models#recommended-models
-Use GPT-6.1 Sol for coding and analysis, Luna for bounded repeatable tooling,
+Use GPT-6.2 Sol for coding and analysis, Luna for bounded repeatable tooling,
 and Astra for the strongest-judgment role. Panel composition is a local pstack
 choice. Check the executing session's model availability before dispatch and
 respect its concurrency limit. Preserve the main-chat model and effort.
-`default effort: session` preserves the parent session reasoning effort.
+`default effort: session` uses the active session's reasoning effort as the
+starting level for delegates, not a fixed final level. Apply pstack's task-based
+effort adjustment and pass a supported final level explicitly when required by
+the host. Preserve the main-chat effort and honor explicit user instructions
+for a task's effort.
 
 For a delegated task limited to prose drafting or rewriting, image or screen
 interpretation, or supported browser/app interaction, prefer GPT-6.1 Terra
 (`gpt-6.1-terra`) when the session supports that model and the required tools.
-Keep Sol for coding, analysis, and mixed judgment-and-prose tasks; keep Astra
-for the most demanding judgment. This task-specific preference does not change
-the role defaults or review panels below and does not authorize extra delegation
-or switching the user's main-chat model. Terra requires Codex CLI 0.159.0 or later.
+For these narrowly scoped tasks, the Terra preference takes precedence over
+single-role defaults such as `judgment and prose`. Use Sol when the task also
+requires code analysis, technical investigation, or mixed judgment and prose.
+Preserve explicit user/project model choices, the `strongest judgment` role,
+and the fixed review panels below. This preference does not authorize extra
+delegation or switching the main-chat model. Terra requires Codex CLI 0.159.0
+or later.
 
-feature, refactoring: gpt-6.1-sol
-bug-fix: gpt-6.1-sol
-perf-issue: gpt-6.1-sol
-hillclimb: gpt-6.1-sol
-judgment and prose: gpt-6.1-sol
-strongest judgment: gpt-6-astra
-how explorer: gpt-6.1-sol
-how explainer: gpt-6.1-sol
-why investigators: gpt-6.1-sol
-why synthesizer: gpt-6.1-sol
-reflect tooling: gpt-6-luna
-reflect judgment, divergent, synthesizer: gpt-6.1-sol
-arena runners: gpt-6-astra, gpt-6.1-sol, gpt-6-luna
-arena cross-judge pool: gpt-6-astra, gpt-6.1-sol, gpt-6-luna
-swarm workers: gpt-6.1-sol
-architect runners: gpt-6-astra, gpt-6.1-sol, gpt-6-luna
-interrogate reviewers: gpt-6-astra, gpt-6.1-sol, gpt-6-luna
-thermos reviewers: gpt-6.1-sol
-no-comments reviewer: gpt-6.1-sol
+feature, refactoring: gpt-6.2-sol
+bug-fix: gpt-6.2-sol
+perf-issue: gpt-6.2-sol
+hillclimb: gpt-6.2-sol
+judgment and prose: gpt-6.2-sol
+strongest judgment: gpt-6.2-astra
+arena runners: gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna
+arena cross-judge pool: gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna
+swarm workers: gpt-6.2-sol
+interrogate reviewers: gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna
+thermos reviewers: gpt-6.2-sol
+no-comments reviewer: gpt-6.2-sol
 
 default effort: session
 <!-- END PSTACK MODEL CONFIGURATION -->
@@ -68,6 +68,13 @@ Read and follow `{{WORKFLOW_MD}}` at the start
 of each session. It contains shared defaults for communication, skill selection,
 testing, and browser verification and cleanup. The pstack activation rules above
 still apply; reading the shared workflow does not activate pstack.
+
+## Project instruction discovery
+
+`project_doc_fallback_filenames = ["CLAUDE.md"]` lets Codex load a project's
+CLAUDE.md when that directory has no non-empty AGENTS.override.md or AGENTS.md.
+This selects at most one file per directory; it does not merge both files.
+Read additional applicable project and scoped instructions as WORKFLOW.md requires.
 
 ## Browser preference
 
