@@ -1,10 +1,10 @@
 # Upstream provenance
 
-Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/4ae2317/skills/engineering/improve-codebase-architecture)
-at commit `4ae2317` (2026-10-31). Installed 2026-09-20. MIT licensed; see LICENSE.
+Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/improve-codebase-architecture)
+at commit `b2fb441` (2026-12-07). Installed 2026-09-20. MIT licensed; see LICENSE.
 This is a pinned vendoring baseline, not an automatic-update subscription.
 
-- Recorded upstream `SKILL.md` SHA-256: `35b03a3db61e0f5aa333ea59b54963e45a3d2ace6649b2ef4f9576603e2582a6`
+- Recorded upstream `SKILL.md` SHA-256: `94c7082a62baa44c612e007c2f33d5a2b71a450ee80fe5d137c2bc69ef95fa26`
 - Installed `SKILL.md` SHA-256: `34f54645bca300d35cc882a8b91fcbd4eb2136ea5cf028a0c9f1ad4e8c123b77`
 - Installed `HTML-REPORT.md` SHA-256: `ca17b187f2052940061575b9b589c0aa733458fa172e574ee03d0ebeca1e3589`
 
@@ -49,3 +49,11 @@ Adopted as a rule for the optional, separately authorized delegate: start it wit
 a fresh context window so it does not inherit this conversation's conclusions.
 Direct exploration by default, report-first output and explicit-only invocation
 are unchanged.
+
+## Upstream reconciliation — 2026-12-08
+
+Baseline advanced from `4ae2317` to `b2fb441` (upstream HEAD, 2026-12-07). SKILL.md is
+the only changed file in the upstream skill directory: the grilling loop now loads
+the upstream `domain-modeling` skill together with `grilling`. Not adopted, because
+this installation requires no grilling, domain-modeling or tracker skill and keeps
+decisions in the report. The installed SKILL.md and HTML-REPORT.md are unchanged.
