@@ -13,8 +13,12 @@ actually loaded them; do the fresh-session checks in README.md as well.
 
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import yaml
@@ -39,6 +43,9 @@ REPO = args.repo.expanduser().resolve() if args.repo else None
 SHARED = ROOT / '.agents/skills'
 WORKFLOW = ROOT / '.config/ai-workflow/WORKFLOW.md'
 ENTRY = ROOT / '.claude/CLAUDE.md'
+SETTINGS = ROOT / '.claude/settings.json'
+HOOKS = ROOT / '.claude/hooks'
+PSTACK_HOOK = HOOKS / 'pstack-user-only.py'
 
 
 def frontmatter(path: Path) -> dict:
@@ -97,6 +104,35 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assertFalse(path.exists() or path.is_symlink(),
                                  f'retired definition still installed: {path}')
 
+    def test_pstack_hook_is_wired_and_blocks(self):
+        """pstack skills stay user-invoked: settings call the hook, and the hook blocks."""
+        settings = json.loads(SETTINGS.read_text(encoding='utf-8'))
+        commands = [hook.get('command', '')
+                    for group in settings.get('hooks', {}).get('PreToolUse', [])
+                    if group.get('matcher') == 'Skill'
+                    for hook in group.get('hooks', [])]
+        self.assertTrue(any(PSTACK_HOOK.name in command for command in commands),
+                        'settings.json has no PreToolUse Skill hook for pstack')
+        self.assertTrue(PSTACK_HOOK.is_file(), f'missing {PSTACK_HOOK}')
+
+        def run(skill: str, transcript: str) -> int:
+            with tempfile.NamedTemporaryFile('w', suffix='.jsonl', encoding='utf-8') as file:
+                file.write(transcript)
+                file.flush()
+                call = {'tool_input': {'skill': skill}, 'transcript_path': file.name}
+                return subprocess.run([sys.executable, '-I', str(PSTACK_HOOK)],
+                                      input=json.dumps(call), text=True,
+                                      capture_output=True, timeout=10).returncode
+
+        typed = json.dumps({'type': 'user', 'message': {
+            'content': '<command-name>/pstack:bro</command-name>'}}) + '\n'
+        mentioned = json.dumps({'type': 'user', 'message': {
+            'content': 'please use <command-name>/pstack:bro</command-name>'}}) + '\n'
+        self.assertEqual(run('deslopify', ''), 0, 'other skills must not be blocked')
+        self.assertEqual(run('pstack:how', ''), 2, 'pstack must be blocked before a typed command')
+        self.assertEqual(run('pstack:how', mentioned), 2, 'a mention is not a typed command')
+        self.assertEqual(run('pstack:how', typed), 0, 'a typed command must unlock pstack')
+
     def test_installed_provenance_digests(self):
         for name in SHARED_SKILLS:
             directory = SHARED / name
@@ -141,6 +177,26 @@ class RepositoryParityTests(unittest.TestCase):
     def test_entry_block_present(self):
         body = self.rendered('entry/claude-CLAUDE.md').strip('\n')
         self.assertIn(body, ENTRY.read_text(encoding='utf-8'))
+
+
+    def test_hook_scripts_match_repository(self):
+        sources = sorted((REPO / 'claude/hooks').glob('*.py'))
+        self.assertTrue(sources, 'repository ships no hook scripts')
+        for source in sources:
+            with self.subTest(hook=source.name):
+                self.assertEqual((HOOKS / source.name).read_bytes(), source.read_bytes())
+
+    def test_settings_contain_repository_reference(self):
+        """The installer adds missing keys and hook groups and never changes a value."""
+        reference = json.loads((REPO / 'claude/settings.json').read_text(encoding='utf-8'))
+        settings = json.loads(SETTINGS.read_text(encoding='utf-8'))
+        for key in reference:
+            with self.subTest(key=key):
+                self.assertIn(key, settings)
+        for event, groups in reference.get('hooks', {}).items():
+            for group in groups:
+                with self.subTest(event=event, matcher=group.get('matcher')):
+                    self.assertIn(group, settings.get('hooks', {}).get(event, []))
 
 
 if __name__ == '__main__':

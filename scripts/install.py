@@ -6,6 +6,8 @@ One source of truth lives in this repository:
   ai-workflow/WORKFLOW.md      shared working agreements Claude reads
   skills/shared/<name>         generic skills, installed once into ~/.agents/skills
   entry/claude-CLAUDE.md       the block merged into ~/.claude/CLAUDE.md
+  claude/hooks/<name>          hook scripts, installed into ~/.claude/hooks
+  claude/settings.json         reference settings merged into ~/.claude/settings.json
 
 Claude sees the shared skills through symlinks into ~/.agents/skills, so a
 shared method is edited in exactly one place. Every reference to WORKFLOW.md is
@@ -16,7 +18,9 @@ and rendered to an absolute path at install time, which is what makes the reposi
 from __future__ import annotations
 
 import argparse
+import copy
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import shlex
@@ -59,6 +63,7 @@ class Plan:
         self.trees: list[tuple[Path, Path]] = []             # source dir, target dir
         self.links: list[tuple[Path, Path]] = []             # link, target
         self.blocks: list[tuple[Path, str]] = []             # entry file, block body
+        self.settings: list[tuple[Path, Path]] = []          # settings file, reference
         self.retire: list[Path] = []                         # paths to remove if present
 
     def targets(self) -> list[Path]:
@@ -67,6 +72,7 @@ class Plan:
             + [target for _, target in self.trees]
             + [link for link, _ in self.links]
             + [path for path, _ in self.blocks]
+            + [path for path, _ in self.settings]
             + list(self.retire)
         )
 
@@ -113,6 +119,37 @@ def merged_entry_text(existing: str | None, block: str) -> str:
     body = block[len(BEGIN) : -len(END) - 1].strip("\n")
     kept = existing.replace(body, "").strip("\n")
     return (f"{kept}\n\n{block}" if kept else block).strip("\n") + "\n"
+
+
+def merged_settings(existing: dict | None, reference: dict) -> dict:
+    """Return the settings with the reference merged in, keeping every existing value.
+
+    A top-level key the user already has is never changed. Under `hooks`, a
+    reference hook group is appended to its event unless an equal group is there.
+    """
+    if existing is None:
+        return copy.deepcopy(reference)
+    merged = copy.deepcopy(existing)
+    for key, value in reference.items():
+        if key not in merged:
+            merged[key] = copy.deepcopy(value)
+    hooks = merged.get("hooks")
+    if isinstance(hooks, dict):
+        for event, groups in reference.get("hooks", {}).items():
+            current = hooks.setdefault(event, [])
+            for group in groups:
+                if group not in current:
+                    current.append(copy.deepcopy(group))
+    return merged
+
+
+def read_settings(path: Path) -> dict | None:
+    """Return the parsed settings, or None when the file is not a JSON object."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -165,6 +202,10 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
 
     plan.blocks.append((dirs["claude"] / "CLAUDE.md", REPO_ROOT / "entry/claude-CLAUDE.md"))
 
+    for source in sorted((REPO_ROOT / "claude/hooks").glob("*.py")):
+        plan.copies.append((source, dirs["claude"] / "hooks" / source.name, False))
+    plan.settings.append((dirs["claude"] / "settings.json", REPO_ROOT / "claude/settings.json"))
+
     return plan, workflow_md, dirs
 
 
@@ -172,6 +213,7 @@ def check_safety(plan: Plan) -> list[str]:
     problems = []
     missing = [source for source in plan.sources() if not source.exists()]
     missing += [source for _, source in plan.blocks if not source.exists()]
+    missing += [source for _, source in plan.settings if not source.exists()]
     for source in missing:
         problems.append(f"missing source: {source}")
 
@@ -270,6 +312,18 @@ def main(argv: list[str] | None = None) -> int:
         else:
             conflicts.append((entry, "entry instructions"))
 
+    for target, source in plan.settings:
+        if not target.exists():
+            continue
+        existing = read_settings(target)
+        if existing is None:
+            print(f"Refusing to install; {target} is not a JSON object. Fix it first.")
+            return 2
+        if merged_settings(existing, read_settings(source)) == existing:
+            reusable.add(target)
+        else:
+            conflicts.append((target, "settings: keys added, existing values kept"))
+
     if args.dry_run:
         print(f"Dry run against home {args.home}")
         print(f"  WORKFLOW.md -> {workflow_md}")
@@ -311,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Backed up {path} -> {destination}")
 
     for path, _ in conflicts:
-        if path in {entry for entry, _ in plan.blocks}:
+        if path in {entry for entry, _ in plan.blocks} | {target for target, _ in plan.settings}:
             destination = backup_destination(path)
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, destination)
@@ -350,6 +404,15 @@ def main(argv: list[str] | None = None) -> int:
         block = render(read_block(block_source), workflow_md)
         entry.write_text(merged_entry_text(existing, block), encoding="utf-8")
         print(f"Merged managed block into {entry}")
+
+    for target, source in plan.settings:
+        if target in reusable:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        existing = read_settings(target) if target.exists() else None
+        merged = merged_settings(existing, read_settings(source))
+        target.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Merged reference settings into {target}")
 
     stale = []
     for source, target, do_render in plan.copies:

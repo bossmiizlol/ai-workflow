@@ -11,6 +11,8 @@ repository on a new machine and run the installer to restore the setup.
 | `ai-workflow/pstack-compatibility.md` | `~/.config/ai-workflow/pstack-compatibility.md` | Claude Code, when pstack is selected |
 | `skills/shared/<name>` | `~/.agents/skills/<name>` | Claude Code, through symlinks in `~/.claude/skills/` |
 | `entry/claude-CLAUDE.md` | a managed block in `~/.claude/CLAUDE.md` | Claude Code |
+| `claude/hooks/pstack-user-only.py` | `~/.claude/hooks/pstack-user-only.py` | Claude Code, as a `PreToolUse` hook on `Skill` |
+| `claude/settings.json` | merged into `~/.claude/settings.json` | Claude Code |
 | `scripts/test_global_setup.py` | `~/.config/ai-workflow/test_global_setup.py` | you |
 
 Two properties make this portable, and both are enforced by the checks:
@@ -24,10 +26,20 @@ Two properties make this portable, and both are enforced by the checks:
   destination user's real home at install time. Nothing has to be hand-edited
   when the home directory changes.
 
-The entry block says pstack skills load only after a typed `/pstack:<skill>`
-command. The hook that enforces this, `~/.claude/hooks/pstack-user-only.py`
-with its `PreToolUse` entry in `~/.claude/settings.json`, is not installed by
-this repository; neither is any other Claude Code setting.
+pstack skills load only after a typed `/pstack:<skill>` command. The hook
+script enforces this: it blocks the Skill tool for pstack skills until the
+session's transcript holds such a command. A hook is used because Claude
+Code's `skillOverrides` setting does not apply to plugin skills.
+
+`claude/settings.json` is a reference, not a replacement. The installer adds
+the top-level keys and hook groups that `~/.claude/settings.json` lacks and
+never changes a value that is already there, so settings Claude Code saves
+later, such as a per-model effort level, do not count as drift. Two settings
+are left out on purpose: `statusLine`, which points at a script that a VS
+Code extension generates on each machine, and
+`skipDangerousModePermissionPrompt`, which records a consent that each
+machine should give itself. The hook command assumes the default `~/.claude`
+directory.
 
 `handoff` and `improve-codebase-architecture` are explicit-invocation only:
 use `/handoff` or `/improve-codebase-architecture`. Their invocation metadata is
@@ -67,7 +79,8 @@ Needs Python 3.11 or later and PyYAML.
 
 The checks are read-only and cover the shared workflow's reachability from
 the entry file, unrendered placeholders, skill metadata and local links,
-Claude's symlinks, explicit-only invocation, removal of retired Goal skills,
+Claude's symlinks, explicit-only invocation, the pstack hook and its entry in
+`settings.json`, removal of retired Goal skills,
 agent roles and the Codex and Orca installs, and the vendored SHA-256
 provenance digests.
 
