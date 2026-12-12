@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import os
 import re
 import subprocess
 import sys
@@ -46,6 +47,7 @@ ENTRY = ROOT / '.claude/CLAUDE.md'
 SETTINGS = ROOT / '.claude/settings.json'
 HOOKS = ROOT / '.claude/hooks'
 PSTACK_HOOK = HOOKS / 'pstack-user-only.py'
+STATUSLINE = ROOT / '.claude/statusline.sh'
 
 
 def frontmatter(path: Path) -> dict:
@@ -133,6 +135,17 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(run('pstack:how', mentioned), 2, 'a mention is not a typed command')
         self.assertEqual(run('pstack:how', typed), 0, 'a typed command must unlock pstack')
 
+    def test_status_line_script_runs(self):
+        """The script settings.json falls back to must be executable and print a line."""
+        self.assertTrue(STATUSLINE.is_file(), f'missing {STATUSLINE}')
+        self.assertTrue(os.access(STATUSLINE, os.X_OK), 'statusline.sh is not executable')
+        sample = {'model': {'display_name': 'Opus'},
+                  'context_window': {'used_percentage': 42}}
+        result = subprocess.run([str(STATUSLINE)], input=json.dumps(sample), text=True,
+                                capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('ctx', result.stdout)
+
     def test_installed_provenance_digests(self):
         for name in SHARED_SKILLS:
             directory = SHARED / name
@@ -179,12 +192,14 @@ class RepositoryParityTests(unittest.TestCase):
         self.assertIn(body, ENTRY.read_text(encoding='utf-8'))
 
 
-    def test_hook_scripts_match_repository(self):
+    def test_claude_scripts_match_repository(self):
         sources = sorted((REPO / 'claude/hooks').glob('*.py'))
         self.assertTrue(sources, 'repository ships no hook scripts')
-        for source in sources:
-            with self.subTest(hook=source.name):
-                self.assertEqual((HOOKS / source.name).read_bytes(), source.read_bytes())
+        pairs = [(source, HOOKS / source.name) for source in sources]
+        pairs.append((REPO / 'claude/statusline.sh', STATUSLINE))
+        for source, installed in pairs:
+            with self.subTest(script=source.name):
+                self.assertEqual(installed.read_bytes(), source.read_bytes())
 
     def test_settings_contain_repository_reference(self):
         """The installer adds missing keys and hook groups and never changes a value."""

@@ -7,6 +7,12 @@
     "defaultMode": "auto"
   },
   "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh",
+    "padding": 0,
+    "refreshInterval": 60
+  },
   "enabledPlugins": {
     "pstack@pstack-claude": true
   },

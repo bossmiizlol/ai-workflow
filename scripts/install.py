@@ -7,6 +7,7 @@ One source of truth lives in this repository:
   skills/shared/<name>         generic skills, installed once into ~/.agents/skills
   entry/claude-CLAUDE.md       the block merged into ~/.claude/CLAUDE.md
   claude/hooks/<name>          hook scripts, installed into ~/.claude/hooks
+  claude/statusline.sh         the status line script, installed as ~/.claude/statusline.sh
   claude/settings.json         reference settings merged into ~/.claude/settings.json
 
 Claude sees the shared skills through symlinks into ~/.agents/skills, so a
@@ -204,6 +205,7 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
 
     for source in sorted((REPO_ROOT / "claude/hooks").glob("*.py")):
         plan.copies.append((source, dirs["claude"] / "hooks" / source.name, False))
+    plan.copies.append((REPO_ROOT / "claude/statusline.sh", dirs["claude"] / "statusline.sh", False))
     plan.settings.append((dirs["claude"] / "settings.json", REPO_ROOT / "claude/settings.json"))
 
     return plan, workflow_md, dirs
