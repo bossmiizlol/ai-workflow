@@ -15,7 +15,6 @@ import argparse
 import hashlib
 from pathlib import Path
 import re
-import tomllib
 import unittest
 
 import yaml
@@ -23,7 +22,9 @@ import yaml
 SHARED_SKILLS = ('test-driven-development', 'diagnosing-bugs', 'grill-me', 'deslopify',
                  'junior-to-senior', 'last-20-percent', 'handoff',
                  'improve-codebase-architecture')
-RETIRED_PATHS = ('.claude/skills/goal', '.claude/agents')
+RETIRED_PATHS = ('.claude/skills/goal', '.claude/agents', '.codex', '.orca',
+                 '.claude/skills/orca-cli', '.claude/skills/orca-computer-use',
+                 '.claude/skills/orchestration', '.agents/.orca-skill-digests')
 TOKEN = '{{WORKFLOW_MD}}'
 DIR_TOKEN = '{{WORKFLOW_DIR}}'
 
@@ -38,7 +39,6 @@ REPO = args.repo.expanduser().resolve() if args.repo else None
 SHARED = ROOT / '.agents/skills'
 WORKFLOW = ROOT / '.config/ai-workflow/WORKFLOW.md'
 ENTRY = ROOT / '.claude/CLAUDE.md'
-CODEX_ENTRY = ROOT / '.codex/AGENTS.md'
 
 
 def frontmatter(path: Path) -> dict:
@@ -46,30 +46,6 @@ def frontmatter(path: Path) -> dict:
 
 
 class GlobalSetupTests(unittest.TestCase):
-    def test_codex_pstack_role_configuration(self):
-        sheet_path = ROOT / '.codex/pstack-models.md'
-        if not sheet_path.is_file():
-            self.skipTest('no Codex pstack role sheet; setup-pstack writes it, not install.py')
-        entry = CODEX_ENTRY.read_text(encoding='utf-8')
-        sheet = sheet_path.read_text(encoding='utf-8')
-        pattern = r'^([a-z][a-z ,\-]+): (gpt-[^\n]+|session)$'
-        entry_rows = re.findall(pattern, entry, re.MULTILINE)
-        sheet_rows = re.findall(pattern, sheet, re.MULTILINE)
-        self.assertTrue(sheet_rows, 'pstack role sheet is empty')
-        self.assertEqual(entry_rows, sheet_rows, 'pstack role overrides drifted')
-        self.assertEqual(re.findall(r'^session hook: (.*)$', sheet, re.MULTILINE),
-                         ['off'], 'automatic pstack routing must stay off')
-
-    def test_codex_local_marketplace_paths(self):
-        config_path = ROOT / '.codex/config.toml'
-        if not config_path.is_file():
-            self.skipTest('no Codex config.toml; Codex writes it, not install.py')
-        config = tomllib.loads(config_path.read_text(encoding='utf-8'))
-        for name, source in config.get('marketplaces', {}).items():
-            if source.get('source_type') == 'local':
-                with self.subTest(marketplace=name):
-                    self.assertTrue(Path(source['source']).is_dir(), source['source'])
-
     def test_maintenance_commands_do_not_require_broken_environment(self):
         for name in SHARED_SKILLS:
             path = SHARED / name / 'UPSTREAM.md'
@@ -83,23 +59,9 @@ class GlobalSetupTests(unittest.TestCase):
                       'entry file does not point at the shared workflow')
 
     def test_no_unrendered_placeholders(self):
-        for entry in (ENTRY, CODEX_ENTRY):
-            with self.subTest(entry=entry):
-                text = entry.read_text(encoding='utf-8')
-                for token in (TOKEN, DIR_TOKEN):
-                    self.assertNotIn(token, text, 'install.py did not render the workflow path here')
-
-    def test_codex_shared_workflow_reference(self):
-        self.assertTrue(WORKFLOW.is_file(), f'missing {WORKFLOW}')
-        self.assertIn(str(WORKFLOW), CODEX_ENTRY.read_text(encoding='utf-8'),
-                      'Codex entry file does not point at the shared workflow')
-
-    def test_codex_explicit_only_skills(self):
-        for name in ('handoff', 'improve-codebase-architecture'):
-            with self.subTest(skill=name):
-                path = SHARED / name / 'agents/openai.yaml'
-                metadata = yaml.safe_load(path.read_text(encoding='utf-8'))
-                self.assertIs(metadata['policy']['allow_implicit_invocation'], False)
+        text = ENTRY.read_text(encoding='utf-8')
+        for token in (TOKEN, DIR_TOKEN):
+            self.assertNotIn(token, text, 'install.py did not render the workflow path here')
 
     def test_shared_skill_metadata_and_local_references(self):
         for name in SHARED_SKILLS:

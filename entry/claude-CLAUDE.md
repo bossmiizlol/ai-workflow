@@ -5,9 +5,14 @@ rules, architecture, commands, plan format, and language.
 
 ## Workflow selection
 
-An explicit request to use pstack, poteto-mode, or a named pstack skill selects
-pstack. Keep it for follow-ups until the user switches. Merely comparing or
-editing workflows does not select it.
+pstack is selected only when the user types a `/pstack:<skill>` command, such
+as `/pstack:poteto-mode`. Until then a `PreToolUse` hook in
+`~/.claude/settings.json` (`~/.claude/hooks/pstack-user-only.py`) blocks the
+Skill tool for every pstack skill. When the user asks for pstack, poteto-mode,
+or a named pstack skill in words only, ask them to type the command; do not
+read the skill's `SKILL.md` as a workaround. Once a command is typed, keep
+pstack for follow-ups in that session until the user switches. Merely comparing
+or editing workflows does not select it.
 
 When pstack is selected, read
 `{{WORKFLOW_DIR}}/pstack-compatibility.md` alongside its
@@ -49,8 +54,7 @@ available in the session (a terminal without the desktop app), say so, then use
 WebFetch for plain page content or a headless isolated browser session as
 WORKFLOW.md describes. Automated browser test runs (Playwright or another E2E
 suite) stay headless and isolated as WORKFLOW.md describes; the pane is for
-browsing and interactive checks. Orca's embedded browser applies only when the
-task runs inside Orca through the orca-cli skill.
+browsing and interactive checks.
 
 ## Models
 

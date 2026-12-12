@@ -1,6 +1,7 @@
 # Personal pstack compatibility
 
-Applies when the user selects pstack, poteto-mode, or a named pstack skill. Keep this supplement
+Applies when the user selects pstack by typing a `/pstack:<skill>` command; the
+entry file states the rule and the hook that enforces it. Keep this supplement
 outside plugin caches so marketplace updates preserve it. It adapts runtime
 mechanics; the installed pstack skills still define their workflows. Resolve
 conflicts in favor of explicit user requirements and applicable instruction
@@ -15,25 +16,14 @@ current mode; otherwise ask in text. Check current agent status and use the
 supported wait, follow-up, or interrupt operation for the intended action. Use
 available task tracking, or the playbook's local checklist fallback.
 
-Use the delegation tools actually exposed by the host (for example,
-`collaboration.spawn_agent`), rather than assuming an `Agent` tool exists.
-Pass only parameters in the exposed schema; do not infer `run_in_background`
-or foreground behavior from another runtime. Wait for completion before using
+Use the delegation tool the session actually exposes; on Claude Code that is
+the `Agent` tool. Pass only parameters in its exposed schema. pstack asks for
+`run_in_background: true`, but some Claude Code surfaces, such as the desktop
+app, always run subagents in the background and expose no such parameter; omit
+it there. Wait for completion before using
 an agent's final result. Follow the host's context-inheritance and model-override
 constraints, and its concurrency limit. Tool availability alone does not authorize
 delegation; follow the user's request and applicable session instructions.
-
-For current Codex, inspect `[agents]` before following the vendor mapping's
-`features.multi_agent` example. `agents.enabled` controls availability;
-`agents.max_concurrent_threads_per_session` counts children, excluding the lead.
-The live host limit still wins. Do not add a second toggle just because the
-vendor example uses another supported setting. Official reference:
-https://learn.chatgpt.com/docs/config-file/config-reference
-
-The vendor statement that Codex has no structured-choice tool is not universal.
-Use `request_user_input_async` when exposed, or `request_user_input` only when
-the host permits it in the current mode. Otherwise ask in text. A pending
-required answer is not permission to proceed.
 
 ## Overlapping skills
 
@@ -59,14 +49,13 @@ Check restrictions on model overrides and inherited context before spawning.
 Keep independent reviewers separate from implementation context. Pass this
 supplement and applicable personal/project instruction paths in delegate packets.
 
-On hosts exposing `fork_turns`, follow the actual schema: a full-history fork
-may inherit both model and effort and reject overrides. If selecting a role
-model requires `fork_turns="none"`, send a self-contained task with the relevant
-file paths, constraints, and validation requirements. For `default effort:
-session`, use the host's documented inheritance behavior when it guarantees
-inheritance for that dispatch; otherwise resolve the current turn's effort
-using the vendor helper or request an explicit effort. Never infer active effort
-from `config.toml` defaults or a previous turn.
+On Claude Code a `fork` subagent inherits the lead's full context, model and
+effort, and ignores a model override. To give a role its own model, spawn a
+fresh agent and send a self-contained task with the relevant file paths,
+constraints, and validation requirements. For `default effort: session`, leave
+the `Agent` tool's effort parameter unset so the delegate keeps the session's
+level. Never infer the active effort from `settings.json` defaults or a
+previous turn.
 
 The resolved session effort is a delegate's starting level, not a fixed final
 level. Apply pstack's task-based effort adjustment within the selected model's
@@ -75,12 +64,6 @@ it. Honor explicit user instructions for a task's effort. These adjustments
 never change the lead's model or effort.
 
 ## Maintenance
-
-For Codex, keep `session hook: off` in `$CODEX_HOME/pstack-models.md`
-(default `~/.codex/pstack-models.md`). Keep the role rows and default effort in
-sync with the Codex home `AGENTS.md` when the plugin adds or changes roles.
-The Codex SessionStart hook reads the Codex home sheet. Explicit project
-instructions can still select role models for a task.
 
 For Claude Code, check for a repository-root `.claude/pstack-models.md`
 before applying the Claude user sheet. The Claude Code hook supports this

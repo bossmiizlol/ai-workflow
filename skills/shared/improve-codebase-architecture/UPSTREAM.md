@@ -22,7 +22,8 @@ Local adaptations:
   description to match the adapted survey behavior. Upstream `agents/openai.yaml`
   (Codex metadata) was removed on 2026-10-18 when the setup became Claude Code only,
   and reinstated on 2026-11-01 with `allow_implicit_invocation: false` when Codex
-  support returned alongside `~/.codex/AGENTS.md`.
+  support returned alongside `~/.codex/AGENTS.md`. Codex was removed again on
+  2026-12-10; the file stays only because the source checkout ships it.
 
 For updates, choose an upstream commit, review its changes against these adaptations,
 retain the license and record new digests. Run the global setup validator and the
