@@ -16,8 +16,8 @@ upstream `agents/openai.yaml` were removed. On 2026-11-01 Codex support returned
 `agents/openai.yaml` is installed again with `allow_implicit_invocation: false`,
 and `~/.codex/AGENTS.md` points at the shared workflow. On 2026-12-10 Codex
 was removed again: the setup serves Claude Code only, `test_global_setup.py`
-checks the Claude entry file, and `agents/openai.yaml` stays only because the
-source checkout ships it.
+checks the Claude entry file, and the unused `agents/openai.yaml` was deleted on 2026-12-14
+from the installation and the source checkout.
 
 - Recorded upstream `SKILL.md` SHA-256: `b6976f8159ee2d55c4810f955bbf6e16183c80ffcaff6f9627c0d7b6fa96fb05`
 - Installed `SKILL.md` SHA-256: `bc71f2667c3a733d35e29c584f9484fbe5629f0937e8b0766a238fda6991b468`

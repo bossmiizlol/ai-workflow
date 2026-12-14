@@ -49,7 +49,7 @@ elsewhere keeps its value.
 `handoff` and `improve-codebase-architecture` are explicit-invocation only:
 use `/handoff` or `/improve-codebase-architecture`. Their invocation metadata is
 preserved during installation. Codex and Orca support was removed on 2026-12-10;
-the two skills keep their upstream `agents/openai.yaml` files unused.
+the two skills' unused upstream `agents/openai.yaml` files were deleted on 2026-12-14.
 
 ## Install
 

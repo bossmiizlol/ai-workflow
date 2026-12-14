@@ -63,6 +63,27 @@ supported levels, then pass the final effort explicitly when the host requires
 it. Honor explicit user instructions for a task's effort. These adjustments
 never change the lead's model or effort.
 
+## External writes
+
+pstack's Autonomy section lets external actions such as team chat posts and
+ticket updates proceed without asking. This supplement narrows that. Ask before
+any write that leaves the machine through a connector or MCP tool: creating,
+editing, transitioning or commenting on a Jira issue, creating or updating a
+Confluence page, and posting or replying in a chat or mail tool. Reads need no
+question. A session override such as "going to bed" or "don't stop" keeps the
+work going but does not grant these writes; only the user naming the write in
+their own request does. During an unattended run, hold the write, finish the
+rest, and list what was held in the final report. Pass this rule in delegate
+packets.
+
+## Decision logs
+
+A decision log that `show-me-your-work` keeps, `decisions.tsv` or
+`.audit/<task-slug>.tsv`, is a deliverable the user audits, not a temporary test
+artifact. The shared cleanup rule for task-owned artifacts under `.audit/` does
+not cover it. Keep the log until the user has read it and says it can go, and
+name its path in the final report.
+
 ## Maintenance
 
 For Claude Code, check for a repository-root `.claude/pstack-models.md`
