@@ -1,10 +1,10 @@
 # Upstream provenance
 
-Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/improve-codebase-architecture)
-at commit `b2fb441` (2026-12-07). Installed 2026-09-20. MIT licensed; see LICENSE.
+Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/257dd28df846e3efef340922a6053963467a3d1f/skills/engineering/improve-codebase-architecture)
+at commit `257dd28` (2026-12-14). Installed 2026-09-20. MIT licensed; see LICENSE.
 This is a pinned vendoring baseline, not an automatic-update subscription.
 
-- Recorded upstream `SKILL.md` SHA-256: `94c7082a62baa44c612e007c2f33d5a2b71a450ee80fe5d137c2bc69ef95fa26`
+- Recorded upstream `SKILL.md` SHA-256: `8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2`
 - Installed `SKILL.md` SHA-256: `34f54645bca300d35cc882a8b91fcbd4eb2136ea5cf028a0c9f1ad4e8c123b77`
 - Installed `HTML-REPORT.md` SHA-256: `ca17b187f2052940061575b9b589c0aa733458fa172e574ee03d0ebeca1e3589`
 
@@ -59,3 +59,12 @@ the only changed file in the upstream skill directory: the grilling loop now loa
 the upstream `domain-modeling` skill together with `grilling`. Not adopted, because
 this installation requires no grilling, domain-modeling or tracker skill and keeps
 decisions in the report. The installed SKILL.md and HTML-REPORT.md are unchanged.
+
+## Upstream reconciliation — 2026-12-16
+
+Baseline advanced from `b2fb441` to `257dd28` (2026-12-14, the newest upstream commit
+on this skill's path). SKILL.md and HTML-REPORT.md changed upstream in four lines:
+they now name the `codebase-design` skill instead of a `/codebase-design` slash
+command. Nothing to adopt, because the installed files never referred to that
+command and require no codebase-design skill. The installed SKILL.md and
+HTML-REPORT.md are unchanged.
