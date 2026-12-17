@@ -6,7 +6,6 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus",
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh",
@@ -25,38 +24,13 @@
       "autoUpdate": true
     }
   },
+  "autoCompactWindow": 1000000,
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "medium",
-      "autoCompactWindow": 1000000
+      "effortLevel": "medium"
     },
     "claude-fable-5-2": {
-      "effortLevel": "medium",
-      "autoCompactWindow": 1000000
-    },
-    "claude-sonnet-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-haiku-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5-1": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-sonnet-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-4-8": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-4-7": {
-      "autoCompactWindow": 1000000
+      "effortLevel": "medium"
     }
   },
   "pluginConfigs": {
