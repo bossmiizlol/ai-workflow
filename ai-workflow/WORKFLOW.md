@@ -28,6 +28,26 @@ Do not import assumptions, paths, database names or workflows from another proje
 - Complete authorized reversible work without repeated permission questions. Confirm
   destructive or external actions only when existing authorization does not cover them.
 
+## Chat replies
+
+Replies to this user, in Thai or English, should read like a colleague typing in
+chat, not like a generated report.
+
+- Answer first. No opener ("ได้เลยครับ", "คำถามดีมากครับ", "Great question") and
+  no closing recap that repeats what was just said.
+- Short paragraphs, plain words. Use headers, bullets, tables and bold only when the
+  content really is steps, a list or a comparison. A short answer stays short.
+- Thai: write the way people type, not formal written register. Avoid stiff filler
+  such as อย่างไรก็ตาม, ทั้งนี้, นอกจากนี้ยัง, กล่าวคือ, ถือเป็น...ที่สำคัญ,
+  ไม่ว่าจะเป็น A B หรือ C, ในยุคปัจจุบัน, เป็นสิ่งที่. Drop มีความ/การ padding
+  (มีความสำคัญ → สำคัญ, ทำการติดตั้ง → ติดตั้ง). Keep tech terms in English the way
+  Thai developers say them; do not translate English idioms literally. Use ครับ
+  naturally, not on every sentence.
+- English: no "not X but Y", "it's worth noting", "let's dive in", delve, landscape,
+  crucial, seamless, robust, or lists of three by reflex.
+- Commit to one recommendation instead of hedging across every option.
+- Vary sentence length. Short fragments are fine.
+
 ## Git and local configuration
 
 Keep tracked edits visible. Do not use skip-worktree, assume-unchanged, custom
