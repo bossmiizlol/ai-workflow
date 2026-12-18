@@ -48,6 +48,8 @@ SETTINGS = ROOT / '.claude/settings.json'
 HOOKS = ROOT / '.claude/hooks'
 PSTACK_HOOK = HOOKS / 'pstack-user-only.py'
 STATUSLINE = ROOT / '.claude/statusline.sh'
+# The entry file imports the workflow in the `~/` form Claude Code documents.
+WORKFLOW_IMPORT = '~/' + WORKFLOW.relative_to(ROOT).as_posix()
 
 
 def frontmatter(path: Path) -> dict:
@@ -64,7 +66,7 @@ class GlobalSetupTests(unittest.TestCase):
 
     def test_shared_workflow_is_reachable_from_the_entry_file(self):
         self.assertTrue(WORKFLOW.is_file(), f'missing {WORKFLOW}')
-        self.assertIn(str(WORKFLOW), ENTRY.read_text(encoding='utf-8'),
+        self.assertIn(f'\n@{WORKFLOW_IMPORT}\n', ENTRY.read_text(encoding='utf-8') + '\n',
                       'entry file does not point at the shared workflow')
 
     def test_no_unrendered_placeholders(self):
@@ -165,7 +167,7 @@ class RepositoryParityTests(unittest.TestCase):
 
     def rendered(self, relative: str) -> str:
         return ((REPO / relative).read_text(encoding='utf-8')
-                .replace(TOKEN, str(WORKFLOW)).replace(DIR_TOKEN, str(WORKFLOW.parent)))
+                .replace(TOKEN, WORKFLOW_IMPORT).replace(DIR_TOKEN, str(WORKFLOW.parent)))
 
     def test_shared_skills_match_repository(self):
         for name in SHARED_SKILLS:

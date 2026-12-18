@@ -23,8 +23,10 @@ Two properties make this portable, and both are enforced by the checks:
   edited in exactly one place.
 - **No absolute paths in the repository.** Every reference to the shared
   workflow is stored as the placeholder `{{WORKFLOW_MD}}` (its directory as
-  `{{WORKFLOW_DIR}}`) and rendered to the
-  destination user's real home at install time. Nothing has to be hand-edited
+  `{{WORKFLOW_DIR}}`) and rendered at install time: the import in
+  `~/.claude/CLAUDE.md` becomes `@~/.config/ai-workflow/WORKFLOW.md`, the form
+  Claude Code documents, and the directory becomes the destination user's
+  real home. Nothing has to be hand-edited
   when the home directory changes.
 
 pstack skills load only after a typed `/pstack:<skill>` command. The hook

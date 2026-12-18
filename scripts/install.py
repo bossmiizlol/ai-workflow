@@ -13,7 +13,9 @@ One source of truth lives in this repository:
 Claude sees the shared skills through symlinks into ~/.agents/skills, so a
 shared method is edited in exactly one place. Every reference to WORKFLOW.md is
 stored as the placeholder {{WORKFLOW_MD}} (and its directory as {{WORKFLOW_DIR}})
-and rendered to an absolute path at install time, which is what makes the repository portable between machines.
+and rendered at install time, which is what makes the repository portable between
+machines. {{WORKFLOW_MD}} becomes the `~/` form Claude Code documents for imports
+when the file is under the home directory, and an absolute path otherwise.
 """
 
 from __future__ import annotations
@@ -96,8 +98,16 @@ def paths_overlap(first: Path, second: Path) -> bool:
     return first == second or first in second.parents or second in first.parents
 
 
-def render(text: str, workflow_md: Path) -> str:
-    return text.replace(TOKEN, str(workflow_md)).replace(DIR_TOKEN, str(workflow_md.parent))
+def import_path(workflow_md: Path, home: Path) -> str:
+    try:
+        return "~/" + workflow_md.relative_to(home).as_posix()
+    except ValueError:
+        return str(workflow_md)
+
+
+def render(text: str, workflow_md: Path, home: Path) -> str:
+    return (text.replace(TOKEN, import_path(workflow_md, home))
+            .replace(DIR_TOKEN, str(workflow_md.parent)))
 
 
 def unrendered(text: str) -> bool:
@@ -239,12 +249,13 @@ def check_safety(plan: Plan) -> list[str]:
     return problems
 
 
-def same_file(source: Path, target: Path, workflow_md: Path, do_render: bool) -> bool:
+def same_file(source: Path, target: Path, workflow_md: Path, home: Path,
+              do_render: bool) -> bool:
     if not target.is_file() or target.is_symlink():
         return False
     wanted = source.read_text(encoding="utf-8")
     if do_render:
-        wanted = render(wanted, workflow_md)
+        wanted = render(wanted, workflow_md, home)
     try:
         return target.read_text(encoding="utf-8") == wanted
     except UnicodeDecodeError:
@@ -280,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     for source, target, do_render in plan.copies:
         if not target.exists() and not target.is_symlink():
             continue
-        if same_file(source, target, workflow_md, do_render):
+        if same_file(source, target, workflow_md, plan.home, do_render):
             reusable.add(target)
         else:
             conflicts.append((target, "file"))
@@ -308,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
         if not entry.exists():
             continue
         wanted = merged_entry_text(entry.read_text(encoding="utf-8"),
-                                   render(read_block(block_source), workflow_md))
+                                   render(read_block(block_source), workflow_md, plan.home))
         if entry.read_text(encoding="utf-8") == wanted:
             reusable.add(entry)
         else:
@@ -380,7 +391,8 @@ def main(argv: list[str] | None = None) -> int:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         text = source.read_text(encoding="utf-8")
-        target.write_text(render(text, workflow_md) if do_render else text, encoding="utf-8")
+        target.write_text(render(text, workflow_md, plan.home) if do_render else text,
+                          encoding="utf-8")
         shutil.copystat(source, target)
         print(f"Installed {target}")
 
@@ -403,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         entry.parent.mkdir(parents=True, exist_ok=True)
         existing = entry.read_text(encoding="utf-8") if entry.exists() else None
-        block = render(read_block(block_source), workflow_md)
+        block = render(read_block(block_source), workflow_md, plan.home)
         entry.write_text(merged_entry_text(existing, block), encoding="utf-8")
         print(f"Merged managed block into {entry}")
 
