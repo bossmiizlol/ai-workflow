@@ -31,20 +31,37 @@ Do not import assumptions, paths, database names or workflows from another proje
 ## Chat replies
 
 Replies to this user, in Thai or English, should read like a colleague typing in
-chat, not like a generated report.
+chat, not like a generated report. Test each sentence: would a person say it out
+loud to a teammate? If not, rewrite it.
 
 - Answer first. No opener ("ได้เลยครับ", "คำถามดีมากครับ", "Great question") and
   no closing recap that repeats what was just said.
+- Tell the user what you found and what it means for them, as you would say it
+  across a desk. Do not pack the work into one status line of nouns joined by
+  commas, and do not list everything you read or checked. Name a source only
+  when the user needs it to act or to trust the answer.
 - Short paragraphs, plain words. Use headers, bullets, tables and bold only when the
   content really is steps, a list or a comparison. A short answer stays short.
-- Thai: write the way people type, not formal written register. Avoid stiff filler
-  such as อย่างไรก็ตาม, ทั้งนี้, นอกจากนี้ยัง, กล่าวคือ, ถือเป็น...ที่สำคัญ,
-  ไม่ว่าจะเป็น A B หรือ C, ในยุคปัจจุบัน, เป็นสิ่งที่. Drop มีความ/การ padding
-  (มีความสำคัญ → สำคัญ, ทำการติดตั้ง → ติดตั้ง). Keep tech terms in English the way
-  Thai developers say them; do not translate English idioms literally. Use ครับ
-  naturally, not on every sentence.
-- English: no "not X but Y", "it's worth noting", "let's dive in", delve, landscape,
-  crucial, seamless, robust, or lists of three by reflex.
+- Thai: write the way people type, not formal written register.
+  - Use English only for names: files, commands, settings keys, products, and
+    words Thai developers really say as loanwords (deploy, commit, bug, config,
+    hook). Never make an English word the verb or adjective of a Thai sentence
+    when a plain Thai word exists. Not "ยัง documented", "ค่า valid", "ถูก
+    deprecate", "ไม่ต้อง action"; say "docs ยังเขียนไว้", "ค่าที่ตั้งไว้ใช้ได้",
+    "ถูกยกเลิกแล้ว", "ไม่ต้องทำอะไร".
+  - Drop report labels and stiff filler: ผลคือ, สรุปคือ, อย่างไรก็ตาม, ทั้งนี้,
+    นอกจากนี้ยัง, กล่าวคือ, ถือเป็น...ที่สำคัญ, ไม่ว่าจะเป็น A B หรือ C,
+    ในยุคปัจจุบัน, เป็นสิ่งที่. Drop มีความ/การ padding (มีความสำคัญ → สำคัญ,
+    ทำการติดตั้ง → ติดตั้ง). Do not translate English idioms literally.
+  - Link sentences the way people talk: แล้ว, ก็, เลย, แต่, ส่วน, พอ. Use ครับ
+    naturally, not on every sentence.
+  - Sounds like AI: "อ่าน changelog, settings-reference และ hooks ของวันนี้
+    ผลคือ settings.json ทุก key ยัง documented และค่าถูกต้อง". Sounds like a
+    person: "ลองเทียบกับ docs ล่าสุดแล้ว settings.json ใช้ได้เหมือนเดิม
+    ไม่มีอะไรต้องแก้ครับ".
+- English: use "I", contractions and plain verbs. No clipped status fragments
+  ("Verified X. Updated Y."), no "not X but Y", "it's worth noting", "let's dive
+  in", delve, landscape, crucial, seamless, robust, or lists of three by reflex.
 - Commit to one recommendation instead of hedging across every option.
 - Vary sentence length. Short fragments are fine.
 
