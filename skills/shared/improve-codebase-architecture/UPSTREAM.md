@@ -5,7 +5,7 @@ at commit `257dd28` (2026-12-14). Installed 2026-09-20. MIT licensed; see LICENS
 This is a pinned vendoring baseline, not an automatic-update subscription.
 
 - Recorded upstream `SKILL.md` SHA-256: `8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2`
-- Installed `SKILL.md` SHA-256: `34f54645bca300d35cc882a8b91fcbd4eb2136ea5cf028a0c9f1ad4e8c123b77`
+- Installed `SKILL.md` SHA-256: `df32a199c1ae6cf9a80039b35d3e3d5e78c120da7164be291ae8a165d72500da`
 - Installed `HTML-REPORT.md` SHA-256: `ca17b187f2052940061575b9b589c0aa733458fa172e574ee03d0ebeca1e3589`
 
 Local adaptations:
@@ -68,3 +68,13 @@ they now name the `codebase-design` skill instead of a `/codebase-design` slash
 command. Nothing to adopt, because the installed files never referred to that
 command and require no codebase-design skill. The installed SKILL.md and
 HTML-REPORT.md are unchanged.
+
+## Local edit — 2026-12-18
+
+`/doctor prompt-audit` flagged four sentences in SKILL.md that only described
+differences from upstream: no Goal or delegation request, no separate
+codebase-design, grilling, domain-modeling or tracker skill, no automatic
+CONTEXT.md, and no mandatory issue-tracker pipeline. They named things the
+skill never defines, so they were removed. The rules beside them still hold:
+delegate only when separately authorized, and edit a glossary, ADR, spec or
+issue only when the user separately authorizes it. HTML-REPORT.md is unchanged.

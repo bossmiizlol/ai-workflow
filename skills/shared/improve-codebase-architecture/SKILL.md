@@ -30,8 +30,7 @@ issues, configuration, or dependencies as a side effect of the review.
   workflow and useful; use actual available read-only agent capabilities rather
   than assuming Claude's Agent tool or a specific agent name exists. Start such a
   delegate with a fresh context window rather than a fork of this conversation, so
-  it walks the codebase without inheriting these conclusions. This skill does not
-  itself request delegation or activate Goal.
+  it walks the codebase without inheriting these conclusions.
 
 ## Evaluate candidates
 
@@ -59,8 +58,7 @@ For each worthwhile candidate establish:
   revisiting it is worthwhile; explain the tradeoff without modifying the ADR.
 
 Use the project's established domain names, including service/API terminology when
-that is what the project uses. Explain unfamiliar design terms briefly. No separate
-codebase-design, grilling, domain-modeling or tracker setup skill is required.
+that is what the project uses. Explain unfamiliar design terms briefly.
 
 Label candidates Strong, Worth exploring or Speculative according to the evidence.
 Do not fill a candidate quota. Keep weak hypotheses in a short uncertainties section.
@@ -94,7 +92,7 @@ ordinary discussion does not require another skill or repeated calibration.
 
 Keep resulting decisions in the conversation/report. Edit a glossary, ADR, spec or
 issue only when the user separately authorizes that deliverable, using the project's
-actual conventions and existing authorization. Do not create CONTEXT.md automatically.
+actual conventions and existing authorization.
 A candidate selection authorizes discussion, not a production refactor. When the
 user asks to implement, proceed under the normal project workflow and regression
-requirements; no particular issue-tracker pipeline is mandatory.
+requirements.
