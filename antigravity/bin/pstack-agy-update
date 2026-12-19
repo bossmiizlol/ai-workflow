@@ -1,0 +1,70 @@
+#!/bin/bash
+# Keeps Antigravity's pstack plugin at the newest release, without Claude Code.
+#
+#   pstack-agy-update          fetch now and report
+#   pstack-agy-update --hook   for Antigravity's SessionStart hook: answer at
+#                              once, then fetch in the background, at most
+#                              once every 12 hours
+#
+# Fetches michael-denyer/pstack-claude into ~/.local/share/pstack-agy/repo and
+# copies plugins/pstack to ~/.gemini/config/plugins/pstack. Leaves out agents/,
+# which Antigravity would bill as custom agents. Edits inside the copy are
+# overwritten. The last result is in ~/.local/share/pstack-agy/update.log.
+set -u
+
+# Antigravity may start hooks without Homebrew on PATH.
+PATH="$PATH:/opt/homebrew/bin:/usr/bin:/bin"
+
+url=${PSTACK_AGY_REPO:-https://github.com/michael-denyer/pstack-claude}
+state=${PSTACK_AGY_STATE:-$HOME/.local/share/pstack-agy}
+dst_root=${PSTACK_AGY_PLUGINS:-$HOME/.gemini/config/plugins}
+repo=$state/repo
+stamp=$state/last-check
+max_age_min=720
+
+update() {
+  [ -d "$dst_root" ] || { echo "skipped: no $dst_root"; return 0; }
+  mkdir -p "$state" || return 1
+  # One update at a time; a lock older than 10 minutes is from a dead run.
+  find "$state/lock" -maxdepth 0 -mmin +10 -exec rmdir {} \; 2>/dev/null
+  mkdir "$state/lock" 2>/dev/null || { echo "skipped: another update is running"; return 0; }
+  fetch_and_copy
+  local status=$?
+  rmdir "$state/lock" 2>/dev/null
+  return $status
+}
+
+fetch_and_copy() {
+  export GIT_TERMINAL_PROMPT=0
+  if [ -d "$repo/.git" ]; then
+    git -C "$repo" fetch --quiet --depth 1 origin HEAD &&
+      git -C "$repo" reset --quiet --hard FETCH_HEAD || { echo "failed: git fetch"; return 1; }
+  else
+    rm -rf "$repo"
+    git clone --quiet --depth 1 "$url" "$repo" || { echo "failed: git clone"; return 1; }
+  fi
+
+  src=$repo/plugins/pstack
+  # A source without these is not a usable plugin: copying it with --delete
+  # would empty the installed one.
+  [ -f "$src/.antigravity-plugin/plugin.json" ] && [ -d "$src/skills" ] ||
+    { echo "failed: fetched repository has no Antigravity plugin"; return 1; }
+
+  rsync -a --delete --exclude=/agents "$src/" "$dst_root/pstack/" || { echo "failed: copy"; return 1; }
+  touch "$stamp"
+  version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$src/.antigravity-plugin/plugin.json")
+  echo "ok: pstack $version ($(git -C "$repo" rev-parse --short HEAD))"
+}
+
+if [ "${1:-}" = --hook ]; then
+  # The hook contract wants JSON on stdout, and hooks block the session, so
+  # answer first and let the fetch finish on its own.
+  echo '{}'
+  if [ -z "$(find "$stamp" -mmin -$max_age_min 2>/dev/null)" ]; then
+    mkdir -p "$state"
+    (update >"$state/update.log" 2>&1 </dev/null &)
+  fi
+  exit 0
+fi
+
+update

@@ -1,19 +1,24 @@
 # Bossmiiz
 
-Personal instructions and shared skills for Claude Code. Clone this
-repository on a new machine and run the installer to restore the setup.
+Personal instructions and shared skills for Claude Code and Antigravity. Clone
+this repository on a new machine and run the installer to restore the setup.
 
 ## What it installs
 
 | Repository path | Installed to | Read by |
 | --- | --- | --- |
-| `ai-workflow/WORKFLOW.md` | `~/.config/ai-workflow/WORKFLOW.md` | Claude Code, through its entry file |
-| `ai-workflow/pstack-compatibility.md` | `~/.config/ai-workflow/pstack-compatibility.md` | Claude Code, when pstack is selected |
-| `skills/shared/<name>` | `~/.agents/skills/<name>` | Claude Code, through symlinks in `~/.claude/skills/` |
+| `ai-workflow/WORKFLOW.md` | `~/.config/ai-workflow/WORKFLOW.md` | Claude Code and Antigravity, through their entry files |
+| `ai-workflow/pstack-compatibility.md` | `~/.config/ai-workflow/pstack-compatibility.md` | Claude Code and Antigravity, when pstack is selected |
+| `skills/shared/<name>` | `~/.agents/skills/<name>` | Claude Code (via `~/.claude/skills/`), Antigravity App/CLI directly, and Antigravity IDE (via `~/.gemini/config/skills`) |
 | `entry/claude-CLAUDE.md` | a managed block in `~/.claude/CLAUDE.md` | Claude Code |
+| `entry/antigravity-AGENTS.md` | `~/.gemini/config/AGENTS.md` (with `~/.gemini/AGENTS.md` symlinked to it) | Antigravity App, CLI, and IDE |
 | `claude/hooks/pstack-user-only.py` | `~/.claude/hooks/pstack-user-only.py` | Claude Code, as a `PreToolUse` hook on `Skill` |
 | `claude/statusline.sh` | `~/.claude/statusline.sh` | Claude Code, as the status line command |
 | `claude/settings.json` | merged into `~/.claude/settings.json` | Claude Code |
+| `antigravity/hooks.json` | merged into `~/.gemini/config/hooks.json` | Antigravity App, CLI, and IDE (`SessionStart` hook for pstack auto-update) |
+| `antigravity/pstack-models.md` | `~/.gemini/config/pstack-models.md` | Antigravity pstack plugin (`session hook: off`) |
+| `antigravity/bin/pstack-panel` | `~/.local/bin/pstack-panel` | Antigravity `arena` and `interrogate` cross-vendor panels |
+| `antigravity/bin/pstack-agy-update` | `~/.local/bin/pstack-agy-update` | Antigravity `SessionStart` hook, keeps `~/.gemini/config/plugins/pstack` updated |
 | `scripts/test_global_setup.py` | `~/.config/ai-workflow/test_global_setup.py` | you |
 
 Two properties make this portable, and both are enforced by the checks:
@@ -72,8 +77,8 @@ ships: `--dry-run` lists them as `REMOVE`, and `--upgrade` backs each one up
 before deleting it, so a stale skill or role is not left behind for Claude to offer.
 
 Useful flags: `--home` for a relocated or test installation, and
-`--workflow-dir`, `--shared-skills-dir` and `--claude-home` when a directory is not
-the default.
+`--workflow-dir`, `--shared-skills-dir`, `--claude-home`, `--gemini-home`, and
+`--local-bin` when a directory is not the default.
 
 ## Verify
 
@@ -85,10 +90,10 @@ python3 scripts/test_global_setup.py --repo . -v        # …and that it matches
 Needs Python 3.11 or later and PyYAML.
 
 The checks are read-only and cover the shared workflow's reachability from
-the entry file, unrendered placeholders, skill metadata and local links,
-Claude's symlinks, explicit-only invocation, the pstack hook and its entry in
-`settings.json`, the status line script, removal of retired Goal skills,
-agent roles and the Codex and Orca installs, and the vendored SHA-256
+the entry files, unrendered placeholders, skill metadata and local links,
+Claude and Antigravity IDE symlinks, explicit-only invocation, the pstack hooks
+and scripts, `settings.json`, the status line script, removal of retired Goal
+skills, agent roles and the Codex and Orca installs, and the vendored SHA-256
 provenance digests.
 
 These checks cannot prove Claude Code loaded the files. Finish with a fresh

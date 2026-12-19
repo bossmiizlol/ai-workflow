@@ -48,7 +48,16 @@ SETTINGS = ROOT / '.claude/settings.json'
 HOOKS = ROOT / '.claude/hooks'
 PSTACK_HOOK = HOOKS / 'pstack-user-only.py'
 STATUSLINE = ROOT / '.claude/statusline.sh'
-# The entry file imports the workflow in the `~/` form Claude Code documents.
+GEMINI = ROOT / '.gemini'
+GEMINI_CONFIG = GEMINI / 'config'
+AGY_ENTRY = GEMINI_CONFIG / 'AGENTS.md'
+AGY_IDE_ENTRY = GEMINI / 'AGENTS.md'
+AGY_SKILLS = GEMINI_CONFIG / 'skills'
+AGY_HOOKS = GEMINI_CONFIG / 'hooks.json'
+AGY_MODELS = GEMINI_CONFIG / 'pstack-models.md'
+LOCAL_BIN = ROOT / '.local/bin'
+AGY_SCRIPTS = ('pstack-panel', 'pstack-agy-update')
+# The entry file imports the workflow in the `~/` form Claude Code and Antigravity document.
 WORKFLOW_IMPORT = '~/' + WORKFLOW.relative_to(ROOT).as_posix()
 
 
@@ -148,6 +157,35 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('ctx', result.stdout)
 
+    def test_antigravity_entry_and_links(self):
+        self.assertTrue(AGY_ENTRY.is_file(), f'missing {AGY_ENTRY}')
+        text = AGY_ENTRY.read_text(encoding='utf-8')
+        for token in (TOKEN, DIR_TOKEN):
+            self.assertNotIn(token, text, 'install.py did not render the workflow path here')
+        self.assertIn(f'@[Personal working agreements]({WORKFLOW_IMPORT})', text,
+                      'Antigravity AGENTS.md does not include the shared workflow')
+        self.assertTrue(AGY_IDE_ENTRY.is_symlink(),
+                        '~/.gemini/AGENTS.md must symlink to ~/.gemini/config/AGENTS.md for IDE')
+        self.assertEqual(AGY_IDE_ENTRY.resolve(strict=True), AGY_ENTRY.resolve(strict=True))
+        self.assertTrue(AGY_SKILLS.is_symlink(),
+                        '~/.gemini/config/skills must symlink to ~/.agents/skills for IDE')
+        self.assertEqual(AGY_SKILLS.resolve(strict=True), SHARED.resolve(strict=True))
+
+    def test_antigravity_pstack_config_and_scripts(self):
+        self.assertTrue(AGY_HOOKS.is_file(), f'missing {AGY_HOOKS}')
+        hooks = json.loads(AGY_HOOKS.read_text(encoding='utf-8'))
+        commands = [item.get('command', '')
+                    for item in hooks.get('pstack-update', {}).get('SessionStart', [])]
+        self.assertTrue(any('pstack-agy-update' in command for command in commands),
+                        'hooks.json has no SessionStart hook for pstack-agy-update')
+        self.assertTrue(AGY_MODELS.is_file(), f'missing {AGY_MODELS}')
+        self.assertIn('session hook: off', AGY_MODELS.read_text(encoding='utf-8'))
+        for name in AGY_SCRIPTS:
+            path = LOCAL_BIN / name
+            with self.subTest(script=name):
+                self.assertTrue(path.is_file(), f'missing {path}')
+                self.assertTrue(os.access(path, os.X_OK), f'{name} is not executable')
+
     def test_installed_provenance_digests(self):
         for name in SHARED_SKILLS:
             directory = SHARED / name
@@ -214,6 +252,21 @@ class RepositoryParityTests(unittest.TestCase):
             for group in groups:
                 with self.subTest(event=event, matcher=group.get('matcher')):
                     self.assertIn(group, settings.get('hooks', {}).get(event, []))
+
+    def test_antigravity_files_match_repository(self):
+        self.assertEqual(AGY_ENTRY.read_text(encoding='utf-8'),
+                         self.rendered('entry/antigravity-AGENTS.md'))
+        self.assertEqual(AGY_MODELS.read_bytes(),
+                         (REPO / 'antigravity/pstack-models.md').read_bytes())
+        for name in AGY_SCRIPTS:
+            with self.subTest(script=name):
+                self.assertEqual((LOCAL_BIN / name).read_bytes(),
+                                 (REPO / 'antigravity/bin' / name).read_bytes())
+        reference = json.loads((REPO / 'antigravity/hooks.json').read_text(encoding='utf-8'))
+        installed = json.loads(AGY_HOOKS.read_text(encoding='utf-8'))
+        for key in reference:
+            with self.subTest(hook=key):
+                self.assertIn(key, installed)
 
 
 if __name__ == '__main__':

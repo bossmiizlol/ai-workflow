@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
-"""Install the shared personal AI workflow for Claude Code.
+"""Install the shared personal AI workflow for Claude Code and Antigravity.
 
 One source of truth lives in this repository:
 
-  ai-workflow/WORKFLOW.md      shared working agreements Claude reads
+  ai-workflow/WORKFLOW.md      shared working agreements Claude and Antigravity read
   skills/shared/<name>         generic skills, installed once into ~/.agents/skills
   entry/claude-CLAUDE.md       the block merged into ~/.claude/CLAUDE.md
+  entry/antigravity-AGENTS.md  the global rules installed as ~/.gemini/config/AGENTS.md
   claude/hooks/<name>          hook scripts, installed into ~/.claude/hooks
   claude/statusline.sh         the status line script, installed as ~/.claude/statusline.sh
   claude/settings.json         reference settings merged into ~/.claude/settings.json
+  antigravity/hooks.json       reference hooks merged into ~/.gemini/config/hooks.json
+  antigravity/pstack-models.md Antigravity pstack model sheet
+  antigravity/bin/<name>       helper scripts, installed into ~/.local/bin
 
-Claude sees the shared skills through symlinks into ~/.agents/skills, so a
-shared method is edited in exactly one place. Every reference to WORKFLOW.md is
-stored as the placeholder {{WORKFLOW_MD}} (and its directory as {{WORKFLOW_DIR}})
-and rendered at install time, which is what makes the repository portable between
-machines. {{WORKFLOW_MD}} becomes the `~/` form Claude Code documents for imports
-when the file is under the home directory, and an absolute path otherwise.
+Claude sees the shared skills through symlinks into ~/.agents/skills, and
+Antigravity IDE sees the shared skills and global rules through symlinks at
+~/.gemini/config/skills and ~/.gemini/AGENTS.md, so a shared method is edited
+in exactly one place. Every reference to WORKFLOW.md is stored as the
+placeholder {{WORKFLOW_MD}} (and its directory as {{WORKFLOW_DIR}}) and
+rendered at install time, which is what makes the repository portable between
+machines. {{WORKFLOW_MD}} becomes the `~/` form Claude Code and Antigravity
+document for imports when the file is under the home directory, and an absolute
+path otherwise.
 """
 
 from __future__ import annotations
@@ -179,6 +186,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Shared skills directory (default: <home>/.agents/skills).")
     parser.add_argument("--claude-home", type=Path, default=None,
                         help="Claude Code configuration directory (default: <home>/.claude).")
+    parser.add_argument("--gemini-home", type=Path, default=None,
+                        help="Antigravity configuration root (default: <home>/.gemini).")
+    parser.add_argument("--local-bin", type=Path, default=None,
+                        help="User binary directory for helper scripts (default: <home>/.local/bin).")
     parser.add_argument("--upgrade", action="store_true",
                         help="Back up and replace anything that already exists and differs.")
     parser.add_argument("--dry-run", action="store_true",
@@ -192,9 +203,12 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
         "workflow": (args.workflow_dir or home / ".config/ai-workflow"),
         "shared": (args.shared_skills_dir or home / ".agents/skills"),
         "claude": (args.claude_home or home / ".claude"),
+        "gemini": (args.gemini_home or home / ".gemini"),
+        "local_bin": (args.local_bin or home / ".local/bin"),
     }
     dirs = {key: path.expanduser().resolve(strict=False) for key, path in dirs.items()}
     workflow_md = dirs["workflow"] / "WORKFLOW.md"
+    gemini_config = dirs["gemini"] / "config"
 
     plan = Plan(home, dirs["workflow"] / "backups", tuple(dirs.values()))
 
@@ -217,6 +231,18 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
         plan.copies.append((source, dirs["claude"] / "hooks" / source.name, False))
     plan.copies.append((REPO_ROOT / "claude/statusline.sh", dirs["claude"] / "statusline.sh", False))
     plan.settings.append((dirs["claude"] / "settings.json", REPO_ROOT / "claude/settings.json"))
+
+    plan.copies.append((REPO_ROOT / "entry/antigravity-AGENTS.md",
+                        gemini_config / "AGENTS.md", True))
+    plan.copies.append((REPO_ROOT / "antigravity/pstack-models.md",
+                        gemini_config / "pstack-models.md", False))
+    plan.settings.append((gemini_config / "hooks.json",
+                          REPO_ROOT / "antigravity/hooks.json"))
+    for source in sorted((REPO_ROOT / "antigravity/bin").iterdir()):
+        if source.is_file() and source.name != ".DS_Store":
+            plan.copies.append((source, dirs["local_bin"] / source.name, False))
+    plan.links.append((dirs["gemini"] / "AGENTS.md", gemini_config / "AGENTS.md"))
+    plan.links.append((gemini_config / "skills", dirs["shared"]))
 
     return plan, workflow_md, dirs
 
@@ -310,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
         elif link.is_symlink():
             conflicts.append((link, "symlink pointing elsewhere"))
         else:
-            conflicts.append((link, "REAL directory where a symlink belongs"))
+            conflicts.append((link, "existing path where a symlink belongs"))
     for path in plan.retire:
         if path.exists() or path.is_symlink():
             conflicts.append((path, "retired: removed, not replaced"))
@@ -407,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
         if link in reusable:
             continue
         link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(target, target_is_directory=True)
+        link.symlink_to(target, target_is_directory=target.is_dir())
         print(f"Linked {link} -> {target}")
 
     for entry, block_source in plan.blocks:

@@ -1,0 +1,11 @@
+{
+  "pstack-update": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "~/.local/bin/pstack-agy-update --hook",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+#!/bin/bash
+# Runs one prompt on three model families at once, for pstack arena and
+# interrogate on Antigravity, whose subagents only expose Gemini models (no Claude).
+#
+#   pstack-panel [--effort low|medium|high] <prompt-file> <out-dir> <carbon-dir> <neon-dir> <opus-dir>
+#   pstack-panel [--effort low|medium|high] --seat carbon|neon|opus <prompt-file> <out-dir> <dir>
+#
+# The effort defaults to high.
+#
+# Each seat starts in its own directory and writes <out-dir>/<seat>.md, with
+# errors in <seat>.err. Exits 1 when any seat failed. Seats start in the
+# physical path, because agy refuses writes through a symlink such as /tmp.
+set -u
+
+# The Antigravity app may start without Homebrew on PATH.
+PATH="$PATH:/opt/homebrew/bin"
+
+if [ -n "${PSTACK_PANEL:-}" ]; then
+  echo "pstack-panel: already inside a panel seat, not starting another" >&2
+  exit 2
+fi
+export PSTACK_PANEL=1
+
+usage() { sed -n '5,6p' "$0" >&2; exit 2; }
+
+model() {
+  case "$1" in
+    carbon) echo "gemini-4-carbon-$effort" ;;
+    neon) echo "gemini-4-neon-$effort" ;;
+    opus) echo "claude-opus-5-5-$effort" ;;
+    *) return 1 ;;
+  esac
+}
+
+effort=high
+if [ "${1:-}" = --effort ]; then
+  case "${2:-}" in
+    low | medium | high) effort=$2 ;;
+    *) usage ;;
+  esac
+  shift 2
+fi
+
+if [ "${1:-}" = --seat ]; then
+  [ $# -eq 5 ] && model "$2" >/dev/null || usage
+  seats=("$2"); prompt=$3; out=$4; dirs=("$5")
+else
+  [ $# -eq 5 ] || usage
+  seats=(carbon neon opus); prompt=$1; out=$2; dirs=("$3" "$4" "$5")
+fi
+
+[ -s "$prompt" ] || { echo "pstack-panel: no prompt in $prompt" >&2; exit 2; }
+for d in "${dirs[@]}"; do
+  [ -d "$d" ] || { echo "pstack-panel: no directory $d" >&2; exit 2; }
+done
+mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 2
+text=$(cat "$prompt")
+
+pids=()
+for i in "${!seats[@]}"; do
+  s=${seats[$i]}
+  (cd -P "${dirs[$i]}" && exec agy -p "$text" --model "$(model "$s")" \
+    --print-timeout "${PSTACK_PANEL_TIMEOUT:-20m}" </dev/null >"$out/$s.md" 2>"$out/$s.err") &
+  pids+=($!)
+done
+
+failed=0
+for i in "${!seats[@]}"; do
+  s=${seats[$i]}
+  if wait "${pids[$i]}" && [ -s "$out/$s.md" ]; then
+    echo "$s ok $out/$s.md"
+  else
+    echo "$s FAILED $out/$s.err"
+    failed=1
+  fi
+done
+exit $failed
