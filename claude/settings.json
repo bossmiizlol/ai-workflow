@@ -1,7 +1,8 @@
 {
   "attribution": {
     "commit": "",
-    "pr": ""
+    "pr": "",
+    "sessionUrl": false
   },
   "permissions": {
     "defaultMode": "auto"
@@ -26,9 +27,6 @@
   },
   "autoCompactWindow": 1000000,
   "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    },
     "claude-fable-5-2": {
       "effortLevel": "medium"
     }

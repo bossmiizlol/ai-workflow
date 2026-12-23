@@ -49,6 +49,12 @@ notes in `agy-tools.md`. Every other phase of the skill stays as written.
    subagent without saying so.
 7. Remove the worktrees and prompt files you created when the skill is done.
 
+## Browser
+
+Follow `WORKFLOW.md` for browser defaults. Do not invoke the built-in `browser`
+subagent unless the user explicitly asks for a live browser session or a check
+requires manual login in a visible window.
+
 ## Shared personal defaults
 
 @[Personal working agreements]({{WORKFLOW_MD}})

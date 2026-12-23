@@ -43,18 +43,16 @@ file was loaded merely because it exists.
 
 ## Browser
 
-For any browsing, page reading or web-app check that needs a real browser, use
-Claude's own built-in browser pane (the `mcp__Claude_Browser__*` tools, loading
-the `anthropic-skills:built-in-browser` skill first). Never use Claude in Chrome
-(`mcp__claude-in-chrome__*`) and never open or control the user's Chrome or any
-other external browser; this user does not use Claude through Chrome. The
-desktop app can still list Chrome tools or a Chrome skill in a session; their
-presence is not permission to use them. When the built-in browser is not
-available in the session (a terminal without the desktop app), say so, then use
-WebFetch for plain page content or a headless isolated browser session as
-WORKFLOW.md describes. Automated browser test runs (Playwright or another E2E
-suite) stay headless and isolated as WORKFLOW.md describes; the pane is for
-browsing and interactive checks.
+Never use Claude in Chrome (`mcp__claude-in-chrome__*`) and never open or
+control the user's Chrome or any other external browser; this user does not use
+Claude through Chrome. The desktop app can still list Chrome tools or a Chrome
+skill in a session; their presence is not permission to use them.
+
+Follow `WORKFLOW.md` for browser defaults. Use Claude's built-in browser pane
+(`mcp__Claude_Browser__*`, loading `anthropic-skills:built-in-browser` first)
+only when the user explicitly asks for a live/visible browser session or
+interactive browsing; when the pane is unavailable (terminal without desktop
+app), say so and use WebFetch or a headless isolated session instead.
 
 ## Models
 

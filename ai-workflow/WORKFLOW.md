@@ -101,11 +101,14 @@ workflow, report the missing dependency before running it.
 
 ## Browser verification and cleanup
 
-- Run browser tests headlessly in an isolated browser session by default, without
-  opening or controlling the user's regular browser. Use the actual application
-  and backend when live verification is requested. If a check needs a visible
-  window or manual authentication, explain that limitation and use a separate
-  temporary session.
+- Run browser tests, UI checks, and screenshot captures headlessly in the
+  background in an isolated browser session by default (viewport `1920x1080`
+  Full HD for desktop screenshots), without opening or controlling the user's
+  regular browser or popping open a visible/built-in browser pane. Use a live
+  or visible browser session only when the user explicitly asks for live
+  verification or when manual authentication is required (explain that
+  limitation and use a separate temporary session). Use the actual application
+  and backend when live app verification is requested.
 - Background execution still requires waiting for completion, checking exit codes
   and actual results, and reporting failures honestly. Do not leave a test running
   and report success before it finishes.
