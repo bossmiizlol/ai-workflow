@@ -1,5 +1,7 @@
 """PreToolUse hook for Skill: block pstack skills until the user types a /pstack: command.
 
+/boss-mode counts as one: it is the user's own wrapper around pstack:poteto-mode.
+
 Once the user has typed one in the session, pstack skills may call each other.
 Typing the command loads the skill without the Skill tool, so it is never blocked.
 Exit 2 blocks the call and shows stderr to Claude. Errors also block.
@@ -8,7 +10,7 @@ import json
 import re
 import sys
 
-TYPED = re.compile(r"\s*(?:<command-message>.*?</command-message>\s*)?<command-name>/?pstack:", re.S)
+TYPED = re.compile(r"\s*(?:<command-message>.*?</command-message>\s*)?<command-name>/?(?:pstack:|boss-mode</command-name>)", re.S)
 
 
 def user_selected_pstack(path):

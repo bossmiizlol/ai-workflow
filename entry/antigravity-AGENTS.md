@@ -6,8 +6,10 @@ commands, plan format, and language.
 ## pstack
 
 Use a pstack skill only when the user types its slash command, such as
-`/poteto-mode`. Keep pstack for follow-ups in that conversation until the user
-switches. Never start it because a task looks large, and do not read its
+`/poteto-mode`. Typing `/boss-mode` also selects pstack: it is the user's own
+wrapper that loads poteto-mode and applies personal overrides, and its
+`SKILL.md` says how. Keep pstack for follow-ups in that conversation until the
+user switches. Never start it because a task looks large, and do not read its
 `SKILL.md` files as a workaround. When the user asks for pstack in words only,
 ask them to type the command.
 

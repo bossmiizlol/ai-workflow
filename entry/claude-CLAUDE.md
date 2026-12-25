@@ -6,7 +6,8 @@ rules, architecture, commands, plan format, and language.
 ## Workflow selection
 
 pstack is selected only when the user types a `/pstack:<skill>` command, such
-as `/pstack:poteto-mode`. Until then a `PreToolUse` hook in
+as `/pstack:poteto-mode`, or types `/boss-mode`, the user's own wrapper that
+loads `pstack:poteto-mode` with personal overrides. Until then a `PreToolUse` hook in
 `~/.claude/settings.json` (`~/.claude/hooks/pstack-user-only.py`) blocks the
 Skill tool for every pstack skill. When the user asks for pstack, poteto-mode,
 or a named pstack skill in words only, ask them to type the command; do not

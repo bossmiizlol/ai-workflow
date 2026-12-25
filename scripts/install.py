@@ -53,6 +53,7 @@ SHARED_SKILLS = (
     "last-20-percent",
     "handoff",
     "improve-codebase-architecture",
+    "boss-mode",
 )
 # Skills and roles this setup used to install. An upgrade retires them instead of
 # leaving a stale one behind for Claude to offer.

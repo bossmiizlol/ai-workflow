@@ -23,7 +23,8 @@ this repository on a new machine and run the installer to restore the setup.
 
 Two properties make this portable, and both are enforced by the checks:
 
-- **One copy of every shared skill.** The eight generic skills live only in
+- **One copy of every shared skill.** The eight vendored skills and
+  `boss-mode` live only in
   `~/.agents/skills`. Claude reads them through symlinks, so a method is
   edited in exactly one place.
 - **No absolute paths in the repository.** Every reference to the shared
@@ -34,7 +35,9 @@ Two properties make this portable, and both are enforced by the checks:
   real home. Nothing has to be hand-edited
   when the home directory changes.
 
-pstack skills load only after a typed `/pstack:<skill>` command. The hook
+pstack skills load only after a typed `/pstack:<skill>` or `/boss-mode`
+command. `boss-mode` is written here, not vendored: it loads poteto-mode and
+applies personal overrides, so it has no `UPSTREAM.md`. The hook
 script enforces this: it blocks the Skill tool for pstack skills until the
 session's transcript holds such a command. A hook is used because Claude
 Code's `skillOverrides` setting does not apply to plugin skills.

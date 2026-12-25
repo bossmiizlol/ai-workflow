@@ -24,9 +24,12 @@ import unittest
 
 import yaml
 
-SHARED_SKILLS = ('test-driven-development', 'diagnosing-bugs', 'grill-me', 'deslopify',
-                 'junior-to-senior', 'last-20-percent', 'handoff',
-                 'improve-codebase-architecture')
+VENDORED_SKILLS = ('test-driven-development', 'diagnosing-bugs', 'grill-me', 'deslopify',
+                   'junior-to-senior', 'last-20-percent', 'handoff',
+                   'improve-codebase-architecture')
+# Skills written here have no upstream, so no UPSTREAM.md, LICENSE, or digest.
+OWN_SKILLS = ('boss-mode',)
+SHARED_SKILLS = VENDORED_SKILLS + OWN_SKILLS
 RETIRED_PATHS = ('.claude/skills/goal', '.claude/agents', '.codex', '.orca',
                  '.claude/skills/orca-cli', '.claude/skills/orca-computer-use',
                  '.claude/skills/orchestration', '.agents/.orca-skill-digests')
@@ -67,7 +70,7 @@ def frontmatter(path: Path) -> dict:
 
 class GlobalSetupTests(unittest.TestCase):
     def test_maintenance_commands_do_not_require_broken_environment(self):
-        for name in SHARED_SKILLS:
+        for name in VENDORED_SKILLS:
             path = SHARED / name / 'UPSTREAM.md'
             with self.subTest(skill=name):
                 self.assertNotIn('~/.config/ai-workflow/.venv/bin/python ',
@@ -104,7 +107,7 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assertEqual(path.resolve(strict=True), (SHARED / name).resolve(strict=True))
 
     def test_explicit_only_skills(self):
-        for name in ('handoff', 'improve-codebase-architecture'):
+        for name in ('handoff', 'improve-codebase-architecture', 'boss-mode'):
             with self.subTest(skill=name):
                 directory = SHARED / name
                 self.assertIs(frontmatter(directory / 'SKILL.md')['disable-model-invocation'], True)
@@ -145,6 +148,12 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(run('pstack:how', ''), 2, 'pstack must be blocked before a typed command')
         self.assertEqual(run('pstack:how', mentioned), 2, 'a mention is not a typed command')
         self.assertEqual(run('pstack:how', typed), 0, 'a typed command must unlock pstack')
+        boss = json.dumps({'type': 'user', 'message': {
+            'content': '<command-name>/boss-mode</command-name>'}}) + '\n'
+        bossy = json.dumps({'type': 'user', 'message': {
+            'content': '<command-name>/boss-modest</command-name>'}}) + '\n'
+        self.assertEqual(run('pstack:poteto-mode', boss), 0, '/boss-mode must unlock pstack')
+        self.assertEqual(run('pstack:how', bossy), 2, 'only the exact /boss-mode unlocks')
 
     def test_status_line_script_runs(self):
         """The script settings.json falls back to must be executable and print a line."""
@@ -187,7 +196,7 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assertTrue(os.access(path, os.X_OK), f'{name} is not executable')
 
     def test_installed_provenance_digests(self):
-        for name in SHARED_SKILLS:
+        for name in VENDORED_SKILLS:
             directory = SHARED / name
             provenance = (directory / 'UPSTREAM.md').read_text(encoding='utf-8')
             match = re.search(r'(?:Installed|Packaged) `SKILL\.md` SHA-256: `([a-f0-9]{64})`',
