@@ -1,8 +1,9 @@
 # Personal pstack compatibility
 
-Applies when the user selects pstack by typing a `/pstack:<skill>` command; the
-entry file states the rule and the hook that enforces it. Keep this supplement
-outside plugin caches so marketplace updates preserve it. It adapts runtime
+Applies when the user selects pstack by typing a command the entry file names,
+such as `/pstack:<skill>` or `/boss-mode`; on Claude Code a hook enforces that
+rule. Keep this supplement outside plugin caches so marketplace updates preserve
+it. It adapts runtime
 mechanics; the installed pstack skills still define their workflows. Resolve
 conflicts in favor of explicit user requirements and applicable instruction
 precedence.
