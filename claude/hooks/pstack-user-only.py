@@ -4,13 +4,18 @@
 
 Once the user has typed one in the session, pstack skills may call each other.
 Typing the command loads the skill without the Skill tool, so it is never blocked.
+Claude Code writes the transcript asynchronously, so a command typed this turn can
+be missing at first; the hook rereads it for a moment before blocking.
 Exit 2 blocks the call and shows stderr to Claude. Errors also block.
 """
 import json
 import re
 import sys
+import time
 
 TYPED = re.compile(r"\s*(?:<command-message>.*?</command-message>\s*)?<command-name>/?(?:pstack:|boss-mode</command-name>)", re.S)
+
+REREAD_DELAYS = (0, 0.5, 1)  # seconds
 
 
 def user_selected_pstack(path):
@@ -38,8 +43,12 @@ def main():
     try:
         call = json.load(sys.stdin)
         skill = str(call.get("tool_input", {}).get("skill", "")).lstrip("/")
-        if not skill.startswith("pstack:") or user_selected_pstack(call["transcript_path"]):
+        if not skill.startswith("pstack:"):
             return 0
+        for delay in REREAD_DELAYS:
+            time.sleep(delay)
+            if user_selected_pstack(call["transcript_path"]):
+                return 0
     except Exception as err:
         print(f"pstack-user-only hook failed: {err}", file=sys.stderr)
         return 2

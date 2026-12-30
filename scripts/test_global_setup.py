@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import yaml
@@ -154,6 +155,23 @@ class GlobalSetupTests(unittest.TestCase):
             'content': '<command-name>/boss-modest</command-name>'}}) + '\n'
         self.assertEqual(run('pstack:poteto-mode', boss), 0, '/boss-mode must unlock pstack')
         self.assertEqual(run('pstack:how', bossy), 2, 'only the exact /boss-mode unlocks')
+
+    def test_pstack_hook_waits_for_a_late_transcript(self):
+        """Claude Code can write the typed command just after the hook starts."""
+        typed = json.dumps({'type': 'user', 'message': {
+            'content': '<command-name>/boss-mode</command-name>'}}) + '\n'
+        with tempfile.NamedTemporaryFile('w', suffix='.jsonl', encoding='utf-8') as file:
+            call = {'tool_input': {'skill': 'pstack:poteto-mode'}, 'transcript_path': file.name}
+            hook = subprocess.Popen([sys.executable, '-I', str(PSTACK_HOOK)], text=True,
+                                    stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+            hook.stdin.write(json.dumps(call))
+            hook.stdin.close()
+            hook.stdin = None
+            time.sleep(0.3)
+            file.write(typed)
+            file.flush()
+            _, errors = hook.communicate(timeout=10)
+        self.assertEqual(hook.returncode, 0, errors)
 
     def test_status_line_script_runs(self):
         """The script settings.json falls back to must be executable and print a line."""
