@@ -1,7 +1,7 @@
 # Upstream provenance
 
-Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/257dd28df846e3efef340922a6053963467a3d1f/skills/engineering/improve-codebase-architecture)
-at commit `257dd28` (2026-12-14). Installed 2026-09-20. MIT licensed; see LICENSE.
+Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/7abba51febbd2ba636a1b9198192ab673f650af2/skills/engineering/improve-codebase-architecture)
+at commit `7abba51` (2026-12-27). Installed 2026-09-20. MIT licensed; see LICENSE.
 This is a pinned vendoring baseline, not an automatic-update subscription.
 
 - Recorded upstream `SKILL.md` SHA-256: `8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2`
@@ -78,3 +78,11 @@ CONTEXT.md, and no mandatory issue-tracker pipeline. They named things the
 skill never defines, so they were removed. The rules beside them still hold:
 delegate only when separately authorized, and edit a glossary, ADR, spec or
 issue only when the user separately authorizes it. HTML-REPORT.md is unchanged.
+
+## Upstream reconciliation — 2026-12-30
+
+Baseline advanced from `257dd28` to `7abba51` (2026-12-27, the newest upstream commit
+on this skill's path). Only HTML-REPORT.md changed: the report no longer sets
+Mermaid's `securityLevel: "loose"`. Nothing to adopt, because the installed report
+uses inline SVG and never loads Mermaid. SKILL.md is unchanged upstream. The
+installed SKILL.md and HTML-REPORT.md are unchanged.
