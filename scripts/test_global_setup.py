@@ -31,6 +31,11 @@ VENDORED_SKILLS = ('test-driven-development', 'diagnosing-bugs', 'grill-me', 'de
 # Skills written here have no upstream, so no UPSTREAM.md, LICENSE, or digest.
 OWN_SKILLS = ('boss-mode',)
 SHARED_SKILLS = VENDORED_SKILLS + OWN_SKILLS
+# Skills added on the machine itself; install.py does not ship them.
+LOCAL_VENDORED_SKILLS = ('content-strategy', 'copy-editing', 'copywriting',
+                         'differential-review', 'remotion-best-practices', 'social',
+                         'supabase-postgres-best-practices')
+LOCAL_SKILLS = LOCAL_VENDORED_SKILLS + ('creator-video-ffmpeg',)
 RETIRED_PATHS = ('.claude/skills/goal', '.claude/agents/fresh-reviewer.md',
                  '.claude/agents/haiku-worker.md', '.claude/agents/sonnet-worker.md',
                  '.codex', '.orca', '.claude/skills/orca-cli', '.claude/skills/orca-computer-use',
@@ -66,13 +71,20 @@ AGY_SCRIPTS = ('pstack-panel', 'pstack-agy-update')
 WORKFLOW_IMPORT = '~/' + WORKFLOW.relative_to(ROOT).as_posix()
 
 
+# A fresh install has none of the local skills. Once any trace of one exists, all are required.
+HAS_LOCAL_SKILLS = any(os.path.lexists(directory / name) for name in LOCAL_SKILLS
+                       for directory in (SHARED, ROOT / '.claude/skills', AGY_SKILLS))
+INSTALLED_VENDORED = VENDORED_SKILLS + (LOCAL_VENDORED_SKILLS if HAS_LOCAL_SKILLS else ())
+INSTALLED_SKILLS = SHARED_SKILLS + (LOCAL_SKILLS if HAS_LOCAL_SKILLS else ())
+
+
 def frontmatter(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding='utf-8').split('---', 2)[1])
 
 
 class GlobalSetupTests(unittest.TestCase):
     def test_maintenance_commands_do_not_require_broken_environment(self):
-        for name in VENDORED_SKILLS:
+        for name in INSTALLED_VENDORED:
             path = SHARED / name / 'UPSTREAM.md'
             with self.subTest(skill=name):
                 self.assertNotIn('~/.config/ai-workflow/.venv/bin/python ',
@@ -89,7 +101,7 @@ class GlobalSetupTests(unittest.TestCase):
             self.assertNotIn(token, text, 'install.py did not render the workflow path here')
 
     def test_shared_skill_metadata_and_local_references(self):
-        for name in SHARED_SKILLS:
+        for name in INSTALLED_SKILLS:
             path = SHARED / name / 'SKILL.md'
             with self.subTest(skill=name):
                 content = path.read_text(encoding='utf-8')
@@ -101,7 +113,7 @@ class GlobalSetupTests(unittest.TestCase):
                         self.assertTrue((path.parent / target.split('#')[0]).exists(), target)
 
     def test_claude_skill_links(self):
-        for name in SHARED_SKILLS:
+        for name in INSTALLED_SKILLS:
             path = ROOT / '.claude/skills' / name
             with self.subTest(skill=name):
                 self.assertTrue(path.is_symlink(),
@@ -197,7 +209,7 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertEqual(AGY_IDE_ENTRY.resolve(strict=True), AGY_ENTRY.resolve(strict=True))
         self.assertTrue(AGY_SKILLS.is_dir() and not AGY_SKILLS.is_symlink(),
                         '~/.gemini/config/skills must be a real directory so AGY-only skills stay separate')
-        for name in SHARED_SKILLS:
+        for name in INSTALLED_SKILLS:
             path = AGY_SKILLS / name
             with self.subTest(agy_skill=name):
                 self.assertTrue(path.is_symlink(),
@@ -220,7 +232,7 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assertTrue(os.access(path, os.X_OK), f'{name} is not executable')
 
     def test_installed_provenance_digests(self):
-        for name in VENDORED_SKILLS:
+        for name in INSTALLED_VENDORED:
             directory = SHARED / name
             provenance = (directory / 'UPSTREAM.md').read_text(encoding='utf-8')
             match = re.search(r'(?:Installed|Packaged) `SKILL\.md` SHA-256: `([a-f0-9]{64})`',
@@ -229,7 +241,8 @@ class GlobalSetupTests(unittest.TestCase):
                 self.assertIsNotNone(match, 'Missing installed digest')
                 self.assertEqual(match[1],
                                  hashlib.sha256((directory / 'SKILL.md').read_bytes()).hexdigest())
-                self.assertTrue((directory / 'LICENSE').is_file())
+                self.assertTrue(any((directory / file).is_file()
+                                    for file in ('LICENSE', 'LICENSE.md')), 'missing license')
 
 
 @unittest.skipIf(REPO is None, 'pass --repo to compare the installation with its sources')
