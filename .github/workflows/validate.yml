@@ -30,16 +30,18 @@ jobs:
       - name: Re-running the installer changes nothing
         run: |
           python3 scripts/install.py --home "$TEST_HOME" | tee rerun.log
-          if grep -qE '^(Installed|Linked|Merged|Backed up)' rerun.log; then
+          if grep -qE '^(Installed|Linked|Merged|Removed)' rerun.log; then
             echo "installer is not idempotent"; exit 1
           fi
 
       - name: Existing files are preserved, not clobbered
         run: |
           home="$(mktemp -d)"
-          mkdir -p "$home/.claude/skills/grill-me"
+          mkdir -p "$home/.claude/skills/grill-me" "$home/.claude/agents"
           echo "keep me" > "$home/.claude/CLAUDE.md"
           echo "a real skill" > "$home/.claude/skills/grill-me/SKILL.md"
+          echo "user agent" > "$home/.claude/agents/custom.md"
+          echo "old worker" > "$home/.claude/agents/sonnet-worker.md"
           echo '{"theme": "light", "hooks": {"Stop": []}}' > "$home/.claude/settings.json"
           if python3 scripts/install.py --home "$home"; then
             echo "installer should have refused without --upgrade"; exit 1
@@ -47,6 +49,27 @@ jobs:
           python3 scripts/install.py --home "$home" --upgrade
           grep -q "keep me" "$home/.claude/CLAUDE.md"
           test -L "$home/.claude/skills/grill-me"
+          test -f "$home/.claude/agents/custom.md"
+          test ! -e "$home/.claude/agents/sonnet-worker.md"
           python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["theme"]=="light" and s["hooks"]["Stop"]==[] and s["hooks"]["PreToolUse"]' "$home/.claude/settings.json"
-          find "$home/.config/ai-workflow/backups" -name SKILL.md | grep -q .
+          test ! -e "$home/.config/ai-workflow/backups"
+          python3 scripts/test_global_setup.py --home "$home" --repo . -v
+
+      - name: Legacy skills directory symlinks unwrap without losing extra skills
+        run: |
+          home="$(mktemp -d)"
+          mkdir -p "$home/.agents/skills/extra-skill" "$home/.claude" "$home/.gemini/config"
+          echo "extra" > "$home/.agents/skills/extra-skill/SKILL.md"
+          ln -s "$home/.agents/skills" "$home/.claude/skills"
+          ln -s "$home/.agents/skills" "$home/.gemini/config/skills"
+          if python3 scripts/install.py --home "$home"; then
+            echo "installer should have refused without --upgrade"; exit 1
+          fi
+          python3 scripts/install.py --home "$home" --upgrade
+          test -d "$home/.claude/skills" && test ! -L "$home/.claude/skills"
+          test -d "$home/.gemini/config/skills" && test ! -L "$home/.gemini/config/skills"
+          test -L "$home/.claude/skills/extra-skill"
+          test -L "$home/.gemini/config/skills/extra-skill"
+          test -f "$home/.agents/skills/extra-skill/SKILL.md"
+          test ! -e "$home/.config/ai-workflow/backups"
           python3 scripts/test_global_setup.py --home "$home" --repo . -v

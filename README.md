@@ -9,7 +9,7 @@ this repository on a new machine and run the installer to restore the setup.
 | --- | --- | --- |
 | `ai-workflow/WORKFLOW.md` | `~/.config/ai-workflow/WORKFLOW.md` | Claude Code and Antigravity, through their entry files |
 | `ai-workflow/pstack-compatibility.md` | `~/.config/ai-workflow/pstack-compatibility.md` | Claude Code and Antigravity, when pstack is selected |
-| `skills/shared/<name>` | `~/.agents/skills/<name>` | Claude Code (via `~/.claude/skills/`), Antigravity App/CLI directly, and Antigravity IDE (via `~/.gemini/config/skills`) |
+| `skills/shared/<name>` | `~/.agents/skills/<name>` | Claude Code (via `~/.claude/skills/<name>`), Antigravity App/CLI directly, and Antigravity IDE (via `~/.gemini/config/skills/<name>`) |
 | `entry/claude-CLAUDE.md` | a managed block in `~/.claude/CLAUDE.md` | Claude Code |
 | `entry/antigravity-AGENTS.md` | `~/.gemini/config/AGENTS.md` (with `~/.gemini/AGENTS.md` symlinked to it) | Antigravity App, CLI, and IDE |
 | `claude/hooks/pstack-user-only.py` | `~/.claude/hooks/pstack-user-only.py` | Claude Code, as a `PreToolUse` hook on `Skill` |
@@ -23,10 +23,12 @@ this repository on a new machine and run the installer to restore the setup.
 
 Two properties make this portable, and both are enforced by the checks:
 
-- **One copy of every shared skill.** The eight vendored skills and
-  `boss-mode` live only in
-  `~/.agents/skills`. Claude reads them through symlinks, so a method is
-  edited in exactly one place.
+- **One copy of every shared skill, with tool-only folders kept separate.**
+  Shared skills live only in `~/.agents/skills/<name>` and are linked per skill
+  into `~/.claude/skills/<name>` and `~/.gemini/config/skills/<name>`, so a
+  shared method is edited in one place while Claude-only skills live directly in
+  `~/.claude/skills/` and Antigravity-only skills live directly in
+  `~/.gemini/config/skills/`.
 - **No absolute paths in the repository.** Every reference to the shared
   workflow is stored as the placeholder `{{WORKFLOW_MD}}` (its directory as
   `{{WORKFLOW_DIR}}`) and rendered at install time: the import in
@@ -70,14 +72,13 @@ python3 scripts/install.py
 ```
 
 The installer refuses to touch anything that already exists and differs; rerun
-with `--upgrade` to back each conflicting path up under
-`~/.config/ai-workflow/backups/<timestamp>/` before replacing it. Re-running on
-an already-installed machine is a no-op, and merging the entry block preserves
-whatever else `~/.claude/CLAUDE.md` contains.
+with `--upgrade` to replace conflicting paths in place without creating backups.
+Re-running on an already-installed machine is a no-op, and merging the entry
+block preserves whatever else `~/.claude/CLAUDE.md` contains.
 
 Upgrading an older installation also retires definitions this setup no longer
-ships: `--dry-run` lists them as `REMOVE`, and `--upgrade` backs each one up
-before deleting it, so a stale skill or role is not left behind for Claude to offer.
+ships: `--dry-run` lists them as `REMOVE`, and `--upgrade` deletes each one in
+place so a stale skill or role is not left behind for Claude to offer.
 
 Useful flags: `--home` for a relocated or test installation, and
 `--workflow-dir`, `--shared-skills-dir`, `--claude-home`, `--gemini-home`, and

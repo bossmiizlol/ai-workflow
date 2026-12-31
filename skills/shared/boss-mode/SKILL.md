@@ -14,7 +14,9 @@ disagree, the override wins. Everything else in poteto-mode stands.
 
 - Claude Code: invoke the `pstack:poteto-mode` skill with the Skill tool.
 - Antigravity: read
-  `~/.gemini/config/plugins/pstack/skills/poteto-mode/SKILL.md` in full.
+  `~/.gemini/config/plugins/pstack/skills/poteto-mode/SKILL.md` and
+  `~/.gemini/config/plugins/pstack/skills/poteto-mode/references/agy-tools.md`
+  in full.
 
 Then read the `pstack-compatibility.md` file that your global instructions name
 for pstack. If poteto-mode cannot be loaded, say so and stop. Do not rebuild it

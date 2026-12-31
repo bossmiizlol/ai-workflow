@@ -31,8 +31,9 @@ VENDORED_SKILLS = ('test-driven-development', 'diagnosing-bugs', 'grill-me', 'de
 # Skills written here have no upstream, so no UPSTREAM.md, LICENSE, or digest.
 OWN_SKILLS = ('boss-mode',)
 SHARED_SKILLS = VENDORED_SKILLS + OWN_SKILLS
-RETIRED_PATHS = ('.claude/skills/goal', '.claude/agents', '.codex', '.orca',
-                 '.claude/skills/orca-cli', '.claude/skills/orca-computer-use',
+RETIRED_PATHS = ('.claude/skills/goal', '.claude/agents/fresh-reviewer.md',
+                 '.claude/agents/haiku-worker.md', '.claude/agents/sonnet-worker.md',
+                 '.codex', '.orca', '.claude/skills/orca-cli', '.claude/skills/orca-computer-use',
                  '.claude/skills/orchestration', '.agents/.orca-skill-digests')
 TOKEN = '{{WORKFLOW_MD}}'
 DIR_TOKEN = '{{WORKFLOW_DIR}}'
@@ -194,9 +195,14 @@ class GlobalSetupTests(unittest.TestCase):
         self.assertTrue(AGY_IDE_ENTRY.is_symlink(),
                         '~/.gemini/AGENTS.md must symlink to ~/.gemini/config/AGENTS.md for IDE')
         self.assertEqual(AGY_IDE_ENTRY.resolve(strict=True), AGY_ENTRY.resolve(strict=True))
-        self.assertTrue(AGY_SKILLS.is_symlink(),
-                        '~/.gemini/config/skills must symlink to ~/.agents/skills for IDE')
-        self.assertEqual(AGY_SKILLS.resolve(strict=True), SHARED.resolve(strict=True))
+        self.assertTrue(AGY_SKILLS.is_dir() and not AGY_SKILLS.is_symlink(),
+                        '~/.gemini/config/skills must be a real directory so AGY-only skills stay separate')
+        for name in SHARED_SKILLS:
+            path = AGY_SKILLS / name
+            with self.subTest(agy_skill=name):
+                self.assertTrue(path.is_symlink(),
+                                'Antigravity IDE must read each shared skill via symlink')
+                self.assertEqual(path.resolve(strict=True), (SHARED / name).resolve(strict=True))
 
     def test_antigravity_pstack_config_and_scripts(self):
         self.assertTrue(AGY_HOOKS.is_file(), f'missing {AGY_HOOKS}')

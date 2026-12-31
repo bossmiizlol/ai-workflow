@@ -14,10 +14,13 @@ One source of truth lives in this repository:
   antigravity/pstack-models.md Antigravity pstack model sheet
   antigravity/bin/<name>       helper scripts, installed into ~/.local/bin
 
-Claude sees the shared skills through symlinks into ~/.agents/skills, and
-Antigravity IDE sees the shared skills and global rules through symlinks at
-~/.gemini/config/skills and ~/.gemini/AGENTS.md, so a shared method is edited
-in exactly one place. Every reference to WORKFLOW.md is stored as the
+Claude sees the shared skills through per-skill symlinks in ~/.claude/skills/,
+and Antigravity IDE sees them through per-skill symlinks in
+~/.gemini/config/skills/ (while ~/.gemini/AGENTS.md symlinks to
+~/.gemini/config/AGENTS.md). Keeping both skills directories as real folders
+lets Claude-only skills live in ~/.claude/skills/ and Antigravity-only skills
+live in ~/.gemini/config/skills/, while every shared method stays edited in one
+place under ~/.agents/skills/. Every reference to WORKFLOW.md is stored as the
 placeholder {{WORKFLOW_MD}} (and its directory as {{WORKFLOW_DIR}}) and
 rendered at install time, which is what makes the repository portable between
 machines. {{WORKFLOW_MD}} becomes the `~/` form Claude Code and Antigravity
@@ -29,7 +32,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -57,7 +59,8 @@ SHARED_SKILLS = (
 )
 # Skills and roles this setup used to install. An upgrade retires them instead of
 # leaving a stale one behind for Claude to offer.
-RETIRED = ("skills/goal", "agents", "skills/orca-cli", "skills/orca-computer-use",
+RETIRED = ("skills/goal", "agents/fresh-reviewer.md", "agents/haiku-worker.md",
+           "agents/sonnet-worker.md", "skills/orca-cli", "skills/orca-computer-use",
            "skills/orchestration")
 
 IGNORE = shutil.ignore_patterns("__pycache__", "*.py[co]", ".DS_Store")
@@ -66,9 +69,8 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.py[co]", ".DS_Store")
 class Plan:
     """An ordered, inspectable set of filesystem changes."""
 
-    def __init__(self, home: Path, backup_root: Path, install_roots: tuple[Path, ...]) -> None:
+    def __init__(self, home: Path, install_roots: tuple[Path, ...]) -> None:
         self.home = home
-        self.backup_root = backup_root
         self.install_roots = install_roots
         self.copies: list[tuple[Path, Path, bool]] = []      # source, target, render
         self.trees: list[tuple[Path, Path]] = []             # source dir, target dir
@@ -76,6 +78,7 @@ class Plan:
         self.blocks: list[tuple[Path, str]] = []             # entry file, block body
         self.settings: list[tuple[Path, Path]] = []          # settings file, reference
         self.retire: list[Path] = []                         # paths to remove if present
+        self.unwraps: list[Path] = []                        # legacy dir symlinks to replace with real dirs
 
     def targets(self) -> list[Path]:
         return (
@@ -192,7 +195,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--local-bin", type=Path, default=None,
                         help="User binary directory for helper scripts (default: <home>/.local/bin).")
     parser.add_argument("--upgrade", action="store_true",
-                        help="Back up and replace anything that already exists and differs.")
+                        help="Replace conflicting paths in place without creating backups.")
     parser.add_argument("--dry-run", action="store_true",
                         help="Report the planned changes and write nothing.")
     return parser.parse_args(argv)
@@ -211,7 +214,7 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
     workflow_md = dirs["workflow"] / "WORKFLOW.md"
     gemini_config = dirs["gemini"] / "config"
 
-    plan = Plan(home, dirs["workflow"] / "backups", tuple(dirs.values()))
+    plan = Plan(home, tuple(dirs.values()))
 
     plan.copies.append((REPO_ROOT / "ai-workflow/WORKFLOW.md", workflow_md, False))
     plan.copies.append((REPO_ROOT / "scripts/test_global_setup.py",
@@ -219,9 +222,11 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
     plan.copies.append((REPO_ROOT / "ai-workflow/pstack-compatibility.md",
                         dirs["workflow"] / "pstack-compatibility.md", False))
 
+    plan.unwraps.extend((dirs["claude"] / "skills", gemini_config / "skills"))
     for name in SHARED_SKILLS:
         plan.trees.append((REPO_ROOT / "skills/shared" / name, dirs["shared"] / name))
         plan.links.append((dirs["claude"] / "skills" / name, dirs["shared"] / name))
+        plan.links.append((gemini_config / "skills" / name, dirs["shared"] / name))
 
     for relative in RETIRED:
         plan.retire.append(dirs["claude"] / relative)
@@ -243,7 +248,6 @@ def build_plan(args: argparse.Namespace) -> tuple[Plan, Path, dict[str, Path]]:
         if source.is_file() and source.name != ".DS_Store":
             plan.copies.append((source, dirs["local_bin"] / source.name, False))
     plan.links.append((dirs["gemini"] / "AGENTS.md", gemini_config / "AGENTS.md"))
-    plan.links.append((gemini_config / "skills", dirs["shared"]))
 
     return plan, workflow_md, dirs
 
@@ -264,7 +268,7 @@ def check_safety(plan: Plan) -> list[str]:
                 f"this repository lives inside an install directory: {repo} <-> {resolved}"
             )
 
-    mutable = list(dict.fromkeys(plan.targets() + [plan.backup_root]))
+    mutable = list(dict.fromkeys(plan.targets()))
     for source in plan.sources():
         for target in mutable:
             if paths_overlap(source, target):
@@ -315,6 +319,10 @@ def main(argv: list[str] | None = None) -> int:
     conflicts: list[tuple[Path, str]] = []
     reusable: set[Path] = set()
 
+    for path in plan.unwraps:
+        if path.is_symlink():
+            conflicts.append((path, "legacy directory symlink: replaced with real directory"))
+
     for source, target, do_render in plan.copies:
         if not target.exists() and not target.is_symlink():
             continue
@@ -330,6 +338,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             conflicts.append((target, "skill directory"))
     for link, target in plan.links:
+        if any(parent.is_symlink() for parent in plan.unwraps if parent in link.parents):
+            continue
         if not link.exists() and not link.is_symlink():
             continue
         if link.is_symlink() and link.resolve(strict=False) == target.resolve(strict=False):
@@ -376,8 +386,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  UNCHANGED {path}")
         if conflicts and not args.upgrade:
             print()
-            print("Every REPLACE/REMOVE above needs --upgrade, which backs the path up to")
-            print(f"{plan.backup_root} before replacing it.")
+            print("Every REPLACE/REMOVE above needs --upgrade (replaces in place, no backups).")
         return 0
 
     if conflicts and not args.upgrade:
@@ -385,33 +394,34 @@ def main(argv: list[str] | None = None) -> int:
         for path, kind in conflicts:
             print(f"  - {path}  ({kind})")
         print()
-        print("Rerun with --upgrade to back each one up before replacing it,")
-        print(f"or inspect them first with --dry-run. Backups go to {plan.backup_root}.")
+        print("Rerun with --upgrade to replace them in place (no backups),")
+        print("or inspect them first with --dry-run.")
         return 1
 
-    backup_root = plan.backup_root / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    def remove_path(path: Path) -> None:
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+        elif path.is_dir():
+            shutil.rmtree(path)
 
-    def backup_destination(path: Path) -> Path:
-        try:
-            relative = path.relative_to(plan.home)
-        except ValueError:
-            relative = Path(path.as_posix().lstrip("/"))
-        return backup_root / relative
+    preserved_links: list[tuple[Path, Path]] = []
+    planned_links = {link for link, _ in plan.links}
+    for path in plan.unwraps:
+        if path.is_symlink():
+            target_dir = path.resolve(strict=False)
+            if target_dir.is_dir():
+                for entry in sorted(target_dir.iterdir()):
+                    if entry.is_dir() and not entry.name.startswith("."):
+                        link = path / entry.name
+                        if link not in planned_links:
+                            preserved_links.append((link, entry))
 
-    def back_up(path: Path) -> None:
-        destination = backup_destination(path)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(path), str(destination))
-        print(f"Backed up {path} -> {destination}")
-
+    merged_paths = {entry for entry, _ in plan.blocks} | {target for target, _ in plan.settings}
     for path, _ in conflicts:
-        if path in {entry for entry, _ in plan.blocks} | {target for target, _ in plan.settings}:
-            destination = backup_destination(path)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, destination)
-            print(f"Backed up {path} -> {destination}")
-        else:
-            back_up(path)
+        if path in merged_paths:
+            continue
+        remove_path(path)
+        print(f"Removed {path}")
 
     for source, target, do_render in plan.copies:
         if target in reusable:
@@ -430,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copytree(source, target, ignore=IGNORE)
         print(f"Installed {target}")
 
-    for link, target in plan.links:
+    for link, target in plan.links + preserved_links:
         if link in reusable:
             continue
         link.parent.mkdir(parents=True, exist_ok=True)

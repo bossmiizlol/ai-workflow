@@ -1,7 +1,7 @@
 # Global instructions
 
-Repository instructions win over this file for domain rules, architecture,
-commands, plan format, and language.
+Applies to every project. Repository instructions win over this file for domain
+rules, architecture, commands, plan format, and language.
 
 ## pstack
 
@@ -16,6 +16,11 @@ ask them to type the command.
 When pstack is selected, also read
 `{{WORKFLOW_DIR}}/pstack-compatibility.md`. Its Claude Code sections do not
 apply here; its external-writes and decision-log rules do.
+
+**Do not activate a workflow merely to discuss, inspect, or edit workflow
+settings.** Edits to `~/.gemini/config/`, `~/.agents/skills/`,
+`~/.config/ai-workflow/`, or a repository's agent docs are ordinary work —
+answer or edit directly.
 
 ### arena and interrogate panels
 
@@ -51,11 +56,35 @@ notes in `agy-tools.md`. Every other phase of the skill stays as written.
    subagent without saying so.
 7. Remove the worktrees and prompt files you created when the skill is done.
 
+## Project independence
+
+This configuration is project-independent. Antigravity loads `AGENTS.md`,
+`GEMINI.md`, and `.agents/rules/` from the workspace folder up to the
+repository root, and does not auto-load rule files in subfolders below the
+workspace root; check relevant scoped instruction files explicitly for the
+directories in play. Keep domain rules, architecture, commands, and
+project-specific requirements in their own repositories, not here.
+
 ## Browser
 
 Follow `WORKFLOW.md` for browser defaults. Do not invoke the built-in `browser`
 subagent unless the user explicitly asks for a live browser session or a check
 requires manual login in a visible window.
+
+## Models
+
+No fixed lead model. Use the model and thinking level the user selected, and
+never ask the user to switch models unless their own instructions or the
+project's instructions require a specific one.
+
+## Configuration maintenance
+
+Edit active instructions, skills, and settings without creating backup copies,
+backup directories, or dated snapshots. During requested cleanup, remove old
+maintenance backups and confirmed unused installation artifacts after checking
+references and active process use. Preserve credentials, conversation history,
+maintained checks, and skills or runtimes still in use. Do not disable the
+application's own recovery mechanisms.
 
 ## Shared personal defaults
 

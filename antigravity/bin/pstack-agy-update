@@ -7,8 +7,9 @@
 #                              once every 12 hours
 #
 # Fetches michael-denyer/pstack-claude into ~/.local/share/pstack-agy/repo and
-# copies plugins/pstack to ~/.gemini/config/plugins/pstack. Leaves out agents/,
-# which Antigravity would bill as custom agents. Edits inside the copy are
+# copies plugins/pstack to ~/.gemini/config/plugins/pstack. Leaves out agents/
+# (which Antigravity would bill as custom agents) and hooks/hooks.json (native
+# Antigravity plugins read root hooks.json only). Edits inside the copy are
 # overwritten. The last result is in ~/.local/share/pstack-agy/update.log.
 set -u
 
@@ -50,7 +51,7 @@ fetch_and_copy() {
   [ -f "$src/.antigravity-plugin/plugin.json" ] && [ -d "$src/skills" ] ||
     { echo "failed: fetched repository has no Antigravity plugin"; return 1; }
 
-  rsync -a --delete --exclude=/agents "$src/" "$dst_root/pstack/" || { echo "failed: copy"; return 1; }
+  rsync -a --delete --delete-excluded --exclude=/agents --exclude=/hooks/hooks.json "$src/" "$dst_root/pstack/" || { echo "failed: copy"; return 1; }
   touch "$stamp"
   version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$src/.antigravity-plugin/plugin.json")
   echo "ok: pstack $version ($(git -C "$repo" rev-parse --short HEAD))"
