@@ -49,7 +49,8 @@
           {
             "type": "command",
             "command": "/usr/bin/python3 -I \"$HOME/.claude/hooks/pstack-user-only.py\"",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }
