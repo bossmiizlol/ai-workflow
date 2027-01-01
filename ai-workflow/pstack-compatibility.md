@@ -32,7 +32,8 @@ When pstack is selected, use pstack's own skill for a method it covers, even
 when a personal global skill covers the same method. This replaces the shared
 "prefer the personal global skill" rule for that task only. Current overlaps:
 `pstack:tdd` over `test-driven-development`, `pstack:unslop` over `deslopify`,
-and `pstack:interrogate` over `junior-to-senior`. Global skills with no pstack
+`pstack:interrogate` over `junior-to-senior`, and `pstack:thermo-nuclear-review`
+over `differential-review`. Global skills with no pstack
 equivalent (`diagnosing-bugs`, `grill-me`, `handoff`, `last-20-percent`,
 `improve-codebase-architecture`) stay available under their usual triggers.
 
